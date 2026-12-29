@@ -81,9 +81,10 @@ function walkTo(px, py) {
 const recall = k => { try { return localStorage.getItem(k); } catch { return null; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const has = id => (recall('letters') ?? '').split(' ').includes(id);
 // ---------- his letters (letters.js) ----------
-let aim = null, back = -1;      // back: the stop of the guided walk to return to
-const letter = reader({ calm, kept: has, keep: id => { if (!has(id)) keep('letters', [recall('letters'), id].filter(Boolean).join(' ')); },
-  onOpen: id => { back = tour ? tour.i : -1; if (tour) { tour = null; document.body.classList.remove('touring'); $('touring').hidden = true; } goal = null; letGo(); for (const k in keys) keys[k] = 0; aim = spots[id].at; }, onClose: () => { aim = null; canvas.focus(); if (back >= 0) startTour((back + 1) % ROUTE.length); } });
+let aim = null, whole = false, back = -1;      // back: the stop of the guided walk to return to
+const letter = reader({ calm, kept: has, keep: id => { if (has(id)) return; keep('letters', [recall('letters'), id].filter(Boolean).join(' ')); whole = BY_LIFE.every(has); }, onPlace: id => visit(spots[id], 1200),
+  onOpen: id => { back = tour ? tour.i : -1; if (tour) { tour = null; document.body.classList.remove('touring'); $('touring').hidden = true; } goal = null; letGo(); for (const k in keys) keys[k] = 0; aim = spots[id]?.at ?? null; if (id === 'after') { back = -1; whole = false; keep('ended', 1); } },
+  onClose: id => { aim = null; canvas.focus(); if (id === 'after') teach(); else if (whole || back === ROUTE.length - 1) letter.open('after'); else if (back >= 0) startTour(back + 1); } });
 function readAt(p) { for (const d of document.querySelectorAll('dialog[open]')) d.close(); endTour(); if (here === p) letter.open(p.id); else { visit(p); setTimeout(() => letter.open(p.id), 1500); } }
 $('bLetter').onclick = () => letter.open($('bLetter').value); $('bRead').onclick = () => readAt($('painting').place);
 const todo = new Set();
@@ -99,7 +100,8 @@ const PIN = { cafe: [0, -33], nightcafe: [-23, 6], yellow: [6, -2], bedroom: [32
 let chosen = null;
 function choose(p) { chosen = p; const k = $('pick'), at = p ?? here; for (const b of $('map').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === p?.id); k.classList.toggle('chosen', !!p); k.querySelector('h3').textContent = p ? p.title : here ? `You are at ${here.title}` : 'You are between paintings'; k.querySelector('p').textContent = p ? p.year : 'Tap a painting on the map to go there.'; k.querySelector('img').hidden = !at; if (at) k.querySelector('img').src = `assets/easel/m/${at.img}.webp`; }
 function openPlaces() { endTour();
-  const f = BY_LIFE.filter(has), r = $('found').lastChild; $('found').hidden = !f.length; $('found').firstChild.textContent = f.length < BY_LIFE.length ? `Letters you have kept: ${f.length} of ${BY_LIFE.length}. Read one again:` : 'You have kept all fifteen letters. Here they are, in the order he lived them:'; r.replaceChildren(...f.map(id => { const b = document.createElement('button'); b.textContent = `${LETTERS[id].short}, ${spots[id].title}`; b.onclick = () => readAt(spots[id]); return b; }));
+  const f = BY_LIFE.filter(has), r = $('found').lastChild; $('found').hidden = !f.length && !recall('ended'); $('found').firstChild.textContent = !f.length ? 'You have followed his life to the end.' : f.length < BY_LIFE.length ? `Letters you have kept: ${f.length} of ${BY_LIFE.length}. Read one again:` : 'You have kept all fifteen letters. Here they are, in the order he lived them:'; r.replaceChildren(...f.map(id => { const b = document.createElement('button'); b.textContent = `${LETTERS[id].short}, ${spots[id].title}`; b.onclick = () => readAt(spots[id]); return b; }));
+  if (recall('ended')) { const b = document.createElement('button'); b.className = 'main'; b.textContent = 'What came after'; b.onclick = () => { $('places').close(); letter.open('after'); }; r.prepend(b); }
   openDialog($('places')); }
 function openMap() { endTour(); const m = $('map'), y = $('you'); m.querySelector('img').src ||= 'assets/map.webp'; for (const b of m.querySelectorAll('button')) b.style.backgroundImage ||= `url(assets/easel/m/${spots[b.value].img}.webp)`; onMap(y, pos.x, pos.z); y.style.rotate = -yaw + 'rad'; choose(null); openDialog($('atlas')); }
 const go = p => { $('places').close(); $('atlas').close(); $('painting').close(); endTour(); visit(p); };
@@ -114,7 +116,7 @@ $('bPlaces').onclick = openPlaces; $('caption').onclick = () => here && openPain
 // ---------- guided walk ----------
 const ROUTE = BY_LIFE;      // his life in order
 function startTour(at = 0) { tour = { i: at - 1, t: 0 }; document.body.classList.add('touring'); $('touring').hidden = false; nextStop(); }
-function nextStop() { tour.i = (tour.i + 1) % ROUTE.length; tour.t = 0; tour.t0 = performance.now(); visit(spots[ROUTE[tour.i]], 1200); $('touring').firstChild.textContent = LETTERS[ROUTE[tour.i]].life; }
+function nextStop() { if (tour.i === ROUTE.length - 1) return letter.open('after'); tour.i++; tour.t = 0; tour.t0 = performance.now(); visit(spots[ROUTE[tour.i]], 1200); $('touring').firstChild.textContent = LETTERS[ROUTE[tour.i]].life; }
 function endTour() { if (!tour) return; tour = null; document.body.classList.remove('touring'); $('touring').hidden = true; teach(); }
 function tourTick(dt) { tour.t = (performance.now() - tour.t0) / 1000; if (tour.t > 14) return nextStop(); if (tour.t > 1.7) { const k = calm ? 0 : dt; yaw += Math.sin((tour.t - 1.7) * .42) * .035 * k; pos.x -= Math.sin(yaw) * .32 * k; pos.z -= Math.cos(yaw) * .32 * k; collide(pos); } }
 

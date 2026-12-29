@@ -80,18 +80,29 @@ export const LETTERS = {
     { says: 'People often stop reading there. He did not stop writing there.', fr: '…ces toiles vous diront ce que je ne sais dire en paroles, ce que je vois de sain et de fortifiant dans la campagne.', en: '…these canvases will tell you what I cannot say in words: what I see that is healthy and strengthening in the countryside.', n: 898, mood: { sat: 1.3, bri: 1.1, gold: .8, only: ['leaves', 'garden', 'wind'] } },
     { says: 'He went on painting for more than two weeks. On 27 July he wounded himself, and two days later he died, with Theo beside him. This field was probably not his last picture. That was most likely a tangle of tree roots on a bank, in blue, green and gold.', after: 'Theo died six months after him. They lie side by side here in Auvers, and it was Jo who made sure we would know the paintings and the letters.', mood: { sat: 1.1, bri: 1, gold: .4 } } ] },
 };
+// what came after: told in five places once the walk through his life is over, or all fifteen letters are kept
+const AFTER = { head: 'What came after', last: 'Walk on', pages: [
+  { place: 'bedroom', says: 'A few painters and critics had noticed him. Hardly anyone had bought anything. In October 1888, in the Yellow House, he had written to Theo:', fr: 'Je n’y puis rien que mes tableaux ne se vendent pas.', en: 'I cannot help it that my pictures do not sell.', n: 712, mood: { sat: .55, bri: .66, pace: .4, only: ['clock'] } },
+  { place: 'church', says: 'Theo died six months after his brother. He was 33. His widow, Jo, was 28. She was left with a baby not yet a year old, hundreds of paintings, and a great many letters.', mood: { sat: .4, bri: .7, pace: .5, only: ['wind'] } },
+  { place: 'irises', says: 'Jo took them home to Holland, and gave them the rest of her life. She lent the pictures wherever people would look at them, and chose with care which ones to sell.', after: 'In 1914 she published Vincent’s letters to Theo. That same year she had Theo laid beside his brother, in Auvers.', mood: { sat: .95, bri: .95, gold: .4, only: ['garden', 'blackbird'] } },
+  { place: 'sunflowers', says: 'Her baby had been named Vincent, after his uncle. He grew up to look after the pictures too, and in 1973 a museum opened for them in Amsterdam.', mood: { sat: 1.3, bri: 1.06, gold: .7 } },
+  { place: 'starry', says: 'That letter from the Yellow House went on. This was his next sentence:', fr: 'Le jour viendra cependant où l’on verra que cela vaut plus que le prix de la couleur et de ma vie, en somme très maigre, que nous y mettons.', en: 'Yet the day will come when people see that they are worth more than the price of the paint, and of my life, a meagre one after all, that we put into them.', n: 712, mood: { sat: 1.05, bri: .9, flow: 1.5 } },
+  { place: 'starry', rise: true, en: 'It came.', big: true, mood: { sat: 1.3, bri: 1.08, flow: 2.4, gold: .25 } } ] };
+const book = id => id === 'after' ? AFTER : LETTERS[id];
 export const BY_LIFE = Object.keys(LETTERS).sort((a, b) => LETTERS[a].when - LETTERS[b].when);      // the order he lived them in
 const REST = { sat: 1, bri: 1, con: 1, red: 0, gold: 0, beat: 0, sway: 0, bars: 0, star: 0, flow: 1, pace: 1 };
 export const mood = { ...REST, only: null };                    // what main.js and the sound read each frame
 
 // ---------- the folded page, afloat in its own small light ----------
-const props = {};
+const props = {}, flock = [];      // flock: the letters that go up into the starry sky at the end
+let rose = -1;
 function sheet() { const c = document.createElement('canvas'); c.width = 128; c.height = 168; const x = c.getContext('2d'); x.fillStyle = '#f4e6bd'; x.fillRect(0, 0, 128, 168); x.strokeStyle = '#2a3a78'; x.lineWidth = 2.2; for (let j = 0; j < 13; j++) { x.beginPath(); for (let i = 0; i <= 40; i++) { const u = 14 + i * (j === 12 ? .9 : 2.5), v = 18 + j * 11.4 + Math.sin(i * 1.9 + j * 5) * 2.3 + Math.sin(i * .7 + j) * 1.2; i ? x.lineTo(u, v) : x.moveTo(u, v); } x.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function halo() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,200,90,.42)'); g.addColorStop(.35, 'rgba(255,180,60,.2)'); g.addColorStop(1, 'rgba(255,180,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 export function placeLetters(spots) {
   const page = new THREE.MeshBasicMaterial({ map: sheet(), side: THREE.DoubleSide }), glow = new THREE.SpriteMaterial({ map: halo(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.15, .2, 0, .15, .2, 0, -.15, .02, .05, .15, .02, .05, -.15, -.18, -.02, .15, -.18, -.02], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, .53, 1, .53, 0, 0, 1, 0], 2)); g.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]);
-  for (const id in LETTERS) { const [x, z, yaw] = spots[id].at, s = LETTERS[id].side * (innerWidth < innerHeight ? .5 : 1), X = x - Math.sin(yaw) * 2.6 + Math.cos(yaw) * s, Z = z - Math.cos(yaw) * 2.6 - Math.sin(yaw) * s, o = new THREE.Group(), m = new THREE.Mesh(g, page), h = new THREE.Sprite(glow); h.scale.setScalar(1.5); o.add(h, m); o.position.set(X, (spots[id].inside ? .06 : height(X, Z)) + 1.25, Z); scene.add(o); props[id] = { o, m, y: o.position.y, yaw }; }
+  for (const id in LETTERS) { const [x, z, yaw] = spots[id].at, s = LETTERS[id].side * (innerWidth < innerHeight ? .5 : 1), X = x - Math.sin(yaw) * 2.6 + Math.cos(yaw) * s, Z = z - Math.cos(yaw) * 2.6 - Math.sin(yaw) * s, o = new THREE.Group(), m = new THREE.Mesh(g, page), h = new THREE.Sprite(glow.clone()); h.scale.setScalar(1.5); o.add(h, m); o.position.set(X, (spots[id].inside ? .06 : height(X, Z)) + 1.25, Z); scene.add(o); props[id] = { o, m, y: o.position.y, yaw }; }
+  const [x, z, yaw] = spots.starry.at; BY_LIFE.forEach((id, i) => { const o = new THREE.Group(), m = new THREE.Mesh(g, page), h = new THREE.Sprite(glow.clone()), a = yaw + ((i * 7 % 15) / 14 - .5) * 1.15, d = 5.5 + i * 4 % 15; h.scale.setScalar(1.7); o.add(h, m); o.visible = false; scene.add(o); flock.push({ o, m, x: x - Math.sin(a) * d, z: z - Math.cos(a) * d, y: height(x, z) + .2, i }); });
 }
 export const near = (pos, max) => { let best = null; for (const id in props) { const o = props[id].o, d = Math.hypot(o.position.x - pos.x, o.position.z - pos.z); if (o.visible && d < max) { max = d; best = id; } } return best; };
 const v = new THREE.Vector3();
@@ -99,29 +110,30 @@ export function tapped(px, py, cam) { for (const id in props) { const o = props[
 
 // ---------- reading ----------
 const $ = id => document.getElementById(id);
-export function reader({ calm, onOpen, onClose, kept, keep }) {
-  let id = null, at = 0, lift = 0; const box = $('letter'), canvas = $('view');
+export function reader({ calm, onOpen, onClose, onPlace, kept, keep }) {
+  let id = null, at = 0, lift = 0, place = null; const box = $('letter'), canvas = $('view');
   const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; e.textContent = text; return e; };
   function show() {
-    const L = LETTERS[id], p = L.pages[at], b = $('leaf'); b.replaceChildren(); b.scrollTop = 0;
-    if (p.says) b.append(el('p', 'says', p.says)); if (p.en) { const q = el('blockquote', '', ''); q.append(el('p', 'en', p.en)); const f = el('p', 'fr', p.fr); f.lang = 'fr'; q.append(f); b.append(q); } if (p.after) b.append(el('p', 'says', p.after));
+    const L = book(id), p = L.pages[at], b = $('leaf'); b.replaceChildren(); b.scrollTop = 0;
+    if (p.says) b.append(el('p', 'says', p.says)); if (p.en) { const q = el('blockquote', '', ''); q.append(el('p', p.big ? 'en big' : 'en', p.en)); if (p.fr) { const f = el('p', 'fr', p.fr); f.lang = 'fr'; q.append(f); } b.append(q); } if (p.after) b.append(el('p', 'says', p.after));
     b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
-    $('from').textContent = L.head; $('step').textContent = `${at + 1} of ${L.pages.length}`; $('lBack').disabled = !at; $('lNext').textContent = at < L.pages.length - 1 ? 'Read on' : 'Keep this letter'; const a = $('proof'); a.hidden = !p.n; if (p.n) { a.href = link(p.n); a.textContent = `Letter ${p.n}`; }
+    $('from').textContent = L.head; $('step').textContent = `${at + 1} of ${L.pages.length}`; $('lBack').disabled = !at; $('lNext').textContent = at < L.pages.length - 1 ? 'Read on' : L.last ?? 'Keep this letter'; $('lClose').textContent = L.last ? 'Close' : 'Fold away'; if (p.place && p.place !== place) onPlace(p.place); place = p.place; if (p.rise && rose < 0) rose = U.time.value + .5; const a = $('proof'); a.hidden = !p.n; if (p.n) { a.href = link(p.n); a.textContent = `Letter ${p.n}`; }
   }
   const close = () => { if (!id) return; const was = id; id = null; box.classList.remove('open'); box.inert = true; document.body.classList.remove('reading'); onClose(was); };
-  $('lNext').onclick = () => { if (at < LETTERS[id].pages.length - 1) { at++; show(); } else { keep(id); close(); } }; $('lBack').onclick = () => { if (at) { at--; show(); } }; $('lClose').onclick = close;
+  $('lNext').onclick = () => { if (at < book(id).pages.length - 1) { at++; show(); } else { if (LETTERS[id]) keep(id); close(); } }; $('lBack').onclick = () => { if (at) { at--; show(); } }; $('lClose').onclick = close;
   addEventListener('keydown', e => { if (!id) return; if (e.code === 'Escape') close(); else if (e.code === 'ArrowRight') $('lNext').click(); else if (e.code === 'ArrowLeft') $('lBack').click(); });
   const now = { ...REST };
   return { get id() { return id; }, get page() { return at; }, close,
     open(i) { id = i; at = 0; show(); box.inert = false; box.classList.add('open'); document.body.classList.add('reading'); $('lNext').focus({ preventScroll: true }); onOpen(i); },
     tick(dt, cam) {
-      const t = U.time.value, want = id ? LETTERS[id].pages[at].mood : REST, k = 1 - Math.exp(-dt * 1.1); let far = 0;
+      const t = U.time.value, want = id ? book(id).pages[at].mood : REST, k = 1 - Math.exp(-dt * 1.1); let far = 0;
       for (const n in REST) { let w = want[n] ?? REST[n]; if (calm && (n === 'beat' || n === 'sway' || n === 'pace' || n === 'flow')) w = REST[n]; now[n] += (w - now[n]) * k; if (Math.abs(now[n] - REST[n]) < .004 && w === REST[n]) now[n] = w; far += Math.abs(now[n] - REST[n]); }
       Object.assign(mood, now); mood.only = id ? want.only ?? null : null; surge.value = now.flow;
       const pulse = 1 - now.beat * (.16 + .16 * Math.sin(t * 2.1)), tint = $('mood').style; canvas.style.filter = far ? `saturate(${now.sat.toFixed(3)}) contrast(${now.con.toFixed(3)}) brightness(${(now.bri * (1 + now.beat * .07 * Math.sin(t * 2.1))).toFixed(3)})` : '';
       $('mood').hidden = !far; if (far) { tint.setProperty('--red', (now.red * pulse).toFixed(3)); tint.setProperty('--gold', now.gold.toFixed(3)); tint.setProperty('--bars', now.bars.toFixed(3)); tint.setProperty('--star', (now.star * (.92 + .08 * Math.sin(t * 1.3))).toFixed(3)); }
       cam.rotation.z = now.sway * .035 * Math.sin(t * .8);
       lift += ((id ? 1 : 0) - lift) * (1 - Math.exp(-dt * 3)); if (lift > .003) cam.setViewOffset(innerWidth, innerHeight, innerWidth > innerHeight * 1.15 ? innerWidth * (innerHeight < 480 ? .22 : .17) * lift : 0, innerWidth > innerHeight * 1.15 ? 0 : innerHeight * .2 * lift, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
-      for (const i in props) { const p = props[i]; p.o.visible = i !== id; p.o.position.y = p.y + (calm ? 0 : .045 * Math.sin(t * 1.4)); p.m.rotation.y = Math.atan2(cam.position.x - p.o.position.x, cam.position.z - p.o.position.z) + .25 * Math.sin(t * .7); p.o.children[0].material.opacity = kept(i) ? .4 : 1; }
+      for (const i in props) { const p = props[i]; p.o.visible = i !== id && id !== 'after'; p.o.position.y = p.y + (calm ? 0 : .045 * Math.sin(t * 1.4)); p.m.rotation.y = Math.atan2(cam.position.x - p.o.position.x, cam.position.z - p.o.position.z) + .25 * Math.sin(t * .7); p.o.children[0].material.opacity = kept(i) ? .4 : 1; }
+      if (rose >= 0) for (const f of flock) { const s = t - rose - f.i * .8, up = calm ? 5 + f.i * .5 : Math.max(s, 0) * .34 + Math.max(s, 0) ** 2 * .006; f.o.visible = s > 0 && s < 60; f.o.position.set(f.x + (calm ? 0 : Math.sin(s * .5 + f.i) * .5), f.y + up, f.z); f.m.rotation.set(0, Math.sin(s * .6 + f.i) * .8, Math.sin(s * .4 + f.i * 2) * .25); f.o.children[0].material.opacity = Math.min(1, s / 2, (60 - s) / 12); if (s > 60 && f.i === 14) rose = -1; }
     } };
 }

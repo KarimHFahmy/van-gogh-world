@@ -30,7 +30,7 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 - `src/sound.js` the sound of each place, from public-domain recordings listed in `assets/sound/SOURCES.md`; cut by `tools/build_sounds.py`
 - `src/flora.js` trees, wheat, flowers and crows, stroke by stroke
 - `src/places.js` the fifteen places, their layout and texts
-- `src/letters.js` fifteen letters, one where he stood for each painting, in the order he lived them (the guided walk follows it), and how the world answers while one is read. The French is from the manuscripts at vangoghletters.org, spelling tidied; the English is translated afresh; each quote links to its letter. Add a quote only after checking it there
+- `src/letters.js` fifteen letters, one where he stood for each painting, in the order he lived them (the guided walk follows it), and how the world answers while one is read. The French is from the manuscripts at vangoghletters.org, spelling tidied; the English is translated afresh; each quote links to its letter. Add a quote only after checking it there. `AFTER` is the ending, shown when the guided walk is over or the fifteenth letter is kept
 - `src/main.js` walking, map, guided walk, sound
 - `assets/map.webp` the world photographed from above by `node tools/build_map.cjs`; run it again after moving things
 
