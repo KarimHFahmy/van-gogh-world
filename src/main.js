@@ -69,7 +69,7 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 // ---------- tap the ground and walk there ----------
 const mark = new THREE.Mesh(new THREE.RingGeometry(.2, .3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, depthWrite: false })), ray = new THREE.Vector3(); mark.visible = false; scene.add(mark);
 function walkTo(px, py) {
-  ray.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize(); let x, z, t = .6;
+  cam.updateMatrixWorld(); ray.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize(); let x, z, t = .6;
   for (; t < 45; t += .06 + t * .012) { x = cam.position.x + ray.x * t; z = cam.position.z + ray.z * t; if (cam.position.y + ray.y * t < Math.max(height(x, z), -.6)) break; }
   if (t >= 45) { const l = Math.hypot(ray.x, ray.z) || 1; x = pos.x + ray.x / l * 14; z = pos.z + ray.z / l * 14; }      // the sky: walk that way
   goal = { x, z, best: Infinity, still: 0 }; mark.position.set(x, Math.max(height(x, z), -.6) + .09, z); learnt('walk');
