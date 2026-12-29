@@ -1,1 +1,31 @@
-# van-gogh-world
+# Van Gogh World
+
+A walkable 3D world where the places are Vincent van Gogh's paintings. You start at the Café Terrace at night, can step inside the Yellow House and its Bedroom, and walk out through the Rhône quay, the Starry Night village, the church at Auvers, wheat fields, olive groves, irises, sunflowers and an orchard to the sea.
+
+## Run it
+
+It is a static site with no build step, but it needs a web server (browsers block modules on `file://`):
+
+    python3 -m http.server 8000     # then open http://localhost:8000
+
+`#starry`, `#crows`, `#bedroom` and so on in the address start you at that place.
+
+| | |
+|---|---|
+| Walk / hurry | W A S D or arrows / Shift |
+| Look | mouse (click to capture) or Q and E |
+| Places, painting, Vincent's viewpoint | P, F, V |
+| Phone | left thumb walks, right thumb looks |
+
+## How it is made
+
+- `tools/build_textures.py` cuts patches from scans of the paintings and grows them into seamless tiles by image quilting, straightens facades and pictures, cuts out figures, and reads the direction of the brushstrokes in each sky.
+- `src/core.js` terrain, collisions, the geometry kit, instanced brushstrokes, and figures inflated from cutouts
+- `src/sky.js` painted skies that flow along their own strokes, ground, water
+- `src/flora.js` trees, wheat, flowers and crows, stroke by stroke
+- `src/places.js` the fifteen places, their layout and texts
+- `src/main.js` walking, menus, guided walk, sound
+
+## Sources
+
+Van Gogh's paintings are in the public domain. Scans come from the CC0 dataset [jaddai/openbrush-van-gogh](https://huggingface.co/datasets/jaddai/openbrush-van-gogh); titles, dates and collections were added by hand. Figure mattes were made with the IS-Net model from [rembg](https://github.com/danielgatis/rembg). [three.js](https://threejs.org) (MIT) is in `vendor/`.

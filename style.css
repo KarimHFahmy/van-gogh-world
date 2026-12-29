@@ -1,0 +1,33 @@
+:root { color-scheme: dark; --night: #14215c; --deep: #0c1436; --gas: #ffcf3f; --chalk: #fdf6dc; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--deep); }
+body { color: var(--chalk); font: 17px/1.5 "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#veil { position: fixed; inset: 0; background: var(--deep) center/cover no-repeat; opacity: 1; pointer-events: none; transition: opacity 1.8s ease; }
+h1, h2 { font-family: "Caveat Brush", "Segoe Print", cursive; font-weight: 400; margin: 0; line-height: 1; }
+button { font: 500 17px/1 "Alegreya Sans", "Gill Sans", sans-serif; min-height: 46px; padding: 0 18px; border: 0; border-radius: 4px; color: var(--chalk); background: rgba(20, 33, 92, .86); cursor: pointer; }
+button:hover { background: #24378c; } button:focus-visible { outline: 3px solid var(--gas); outline-offset: 2px; }
+button.main { background: var(--gas); color: var(--deep); font-weight: 700; } button.main:hover { background: #ffe07d; } button:disabled { opacity: .75; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+#intro { position: fixed; inset: auto 0 0 0; padding: 120px max(24px, 6vw) calc(36px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(12, 20, 54, .82) 42%, var(--deep)); transition: opacity .8s; }
+#intro h1 { font-size: clamp(56px, 11vw, 128px); color: var(--gas); }
+#intro p { max-width: 34em; margin: 14px 0 20px; font-size: 19px; } #intro .small { font-size: 16px; margin: 16px 0 0; }
+#intro.gone { opacity: 0; pointer-events: none; }
+progress { display: block; width: min(300px, 80%); height: 5px; margin-top: 18px; appearance: none; border: 0; background: rgba(255, 255, 255, .2); }
+progress::-webkit-progress-bar { background: rgba(255, 255, 255, .2); } progress::-webkit-progress-value { background: var(--gas); } progress::-moz-progress-bar { background: var(--gas); }
+#hud nav { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; }
+#caption { position: fixed; left: calc(20px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); max-width: min(560px, calc(100vw - 40px)); padding: 16px 18px; border-radius: 6px; background: rgba(12, 20, 54, .78); transition: opacity .6s, transform .6s; }
+#caption.off { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; }
+#caption h2 { font-size: 34px; color: var(--gas); } #caption p { margin: 4px 0 12px; }
+#stick { position: fixed; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 2px solid rgba(253, 246, 220, .5); display: none; pointer-events: none; }
+#stick i { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 207, 63, .75); }
+dialog { width: min(1060px, 94vw); max-height: 92dvh; padding: 0; border: 0; border-radius: 6px; background: var(--deep); color: var(--chalk); overflow: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: rgba(6, 10, 30, .72); }
+dialog header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 14px 20px; background: var(--deep); } dialog h2 { font-size: 34px; color: var(--gas); }
+#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 4px 20px 24px; }
+#list button { display: flex; flex-direction: column; justify-content: flex-start; height: auto; padding: 0 0 12px; text-align: left; line-height: 1.25; background: var(--night); overflow: hidden; } #list button:hover { background: #24378c; }
+#list img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; margin-bottom: 10px; } #list span { display: block; padding: 0 12px; }
+#painting img { display: block; max-width: 100%; max-height: 66dvh; margin: 0 auto; } .facts { padding: 14px 20px 22px; max-width: 46em; margin: 0 auto; user-select: text; -webkit-user-select: text; } .facts p { margin: 0 0 8px; } .when { color: var(--gas); }
+@media (max-width: 600px) { #intro p { font-size: 17px; } #caption { padding: 12px 14px; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; } #caption h2 { font-size: 27px; } #caption button { padding: 0 12px; font-size: 16px; } #list { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 14px 20px; } }
+@media (max-height: 480px) { #intro h1 { font-size: 52px; } #intro { padding-top: 40px; } #intro p { margin: 8px 0 12px; font-size: 16px; } #caption p { display: none; } #caption h2 { margin-bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { #veil, #caption, #intro { transition-duration: .01s; } }

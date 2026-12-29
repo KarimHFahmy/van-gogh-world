@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Van Gogh World</title>
+<meta name="claude:search" content="A walkable 3D world built from Vincent van Gogh's paintings. Stroll from the Café Terrace into the Yellow House and its Bedroom, past the Rhône at night, up to the Starry Night village, and out through wheat fields, olive groves, irises and sunflowers to the sea. First-person exploration like a museum you can step inside, with painted moving skies and a guided walk.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the painted world"></canvas>
+<div id="veil" aria-hidden="true"></div>
+
+<main id="intro">
+  <h1>Van Gogh World</h1>
+  <p>Fourteen of Vincent’s paintings and one he lost, rebuilt as a single place you can walk through. The surfaces, strokes and skies are cut from the canvases themselves.</p>
+  <div class="row"><button id="start" class="main" disabled>Mixing the paint…</button><button id="tour" hidden>Guided walk</button></div>
+  <progress id="bar" max="1" value="0" aria-label="Loading"></progress>
+  <p id="help" class="small"></p>
+</main>
+
+<div id="hud" hidden>
+  <nav><button id="bPlaces">Places</button><button id="bSound" aria-pressed="false">Sound off</button></nav>
+  <section id="caption" aria-live="polite"><h2></h2><p></p><div class="row"><button id="bPainting">See the painting</button><button id="bStand">Stand where Vincent stood</button></div></section>
+  <div id="stick" aria-hidden="true"><i></i></div>
+</div>
+
+<dialog id="places"><header><h2>Places</h2><button data-close>Close</button></header><div id="list"></div></dialog>
+<dialog id="painting"><header><h2></h2><button data-close>Close</button></header><img alt=""><div class="facts"><p class="when"></p><p class="text"></p></div></dialog>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
