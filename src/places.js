@@ -1,7 +1,8 @@
 // The places: each painting rebuilt as somewhere to stand, wearing its own brushwork.
 import { THREE, U, scene, Kit, INK, rng, height, solidBox, solidCircle, inflate, Cards, tex, paint, hex, lerp, WATER_Y } from './core.js';
-import { blob, rect, trail, buildGround, buildWater } from './sky.js';
+import { blob, rect, trail, buildGround, buildWater, skyAt } from './sky.js';
 import * as F from './flora.js';
+import INFO from './texinfo.js';
 import { details, chimneys } from './details.js';
 import { person, walker } from './people.js';
 const r = rng(5), R = (a, b) => a + (b - a) * r(), pick = a => a[r() * a.length | 0], PI = Math.PI;
@@ -43,7 +44,7 @@ export const PLACES = [
 const WIN = 0xffc23a, LIT = [1.25, .95, .42];
 export function build() {
   layGround(); buildGround(); buildWater();
-  const k = new Kit();
+  const k = new Kit(true); for (const p of PLACES) skyAt(p.sky, ...p.c, p.r);
   cafe(k); eastSide(k); yellowHouse(k); nightCafe(k); townEdge(k); quay(k); village(k); church(k); fields(k); garden(k); beach(k); easels(k); details(k); k.build();
 }
 
@@ -281,10 +282,8 @@ function beach(k) {
   F.field(1, 52, 8, 9, 26, 1100, .34, { tint: [.34, .46, .8], maxDist: 55 }); F.field(1, 0, 90, 60, 3, 700, .4, { tint: [1, 1, .7], maxDist: 60 });
 }
 // ---------- easels: the canvas itself, standing where it was painted ----------
-export const easelMeshes = [];
 function easels(k) {
-  for (const p of PLACES) { if (!p.easel) continue; const [x, z, yaw] = p.easel, y = height(x, z), t = tex(p.img, { dir: 'paintings' });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t })), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = yaw + 0; g.add(m); m.position.set(0, 1.42, .1); m.rotation.x = -.1; scene.add(g); easelMeshes.push({ p, m, t }); solidCircle(x, z, .5);
+  for (const p of PLACES) { if (!p.easel) continue; const [x, z, yaw] = p.easel, y = height(x, z), t = tex(p.img, { dir: 'easel', near: 45 }), [iw, ih] = INFO.easel[p.img], w = iw > ih ? 1.45 : 1.15 * iw / ih, h = w * ih / iw;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t })), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = yaw + 0; g.add(m); m.scale.set(w, h, 1); m.position.set(0, .92 + h / 2, .1); m.geometry.computeBoundingSphere(); m.rotation.x = -.1; scene.add(g); solidCircle(x, z, .5);
     k.at(x, y, z, yaw, () => { for (const [a, b] of [[-.5, .25], [.5, .25]]) k.line([a, -.1, b], [a * .15, 2.2, -.05], .035, [.8, .55, .3], 'wood'); k.line([0, -.1, -.75], [0, 2.15, -.08], .03, [.7, .5, .3], 'wood'); k.box('wood', 0, .84, .14, 1.1, .06, .16, { c: [.8, .55, .3] }); }); }
 }
-export function sizeEasels() { for (const { m, t } of easelMeshes) { const a = t.image.width / t.image.height, w = a > 1 ? 1.45 : 1.15 * a, h = w / a; m.scale.set(w, h, 1); m.position.y = .92 + h / 2; } }

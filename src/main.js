@@ -1,11 +1,11 @@
 // Walking, looking, menus, transitions and sound.
-import { THREE, U, scene, loading, height, collide, pendingInflate, cardSets, clamp } from './core.js';
+import { THREE, U, scene, height, collide, cardSets, clamp, textures, stream, spread, arrived, SMALL as touch } from './core.js';
 import { setSky, skyTick } from './sky.js';
 import { loadPalettes, DENS } from './flora.js';
 import { crowd } from './people.js';
-import { PLACES, build, painter, sizeEasels } from './places.js';
+import { PLACES, build, painter } from './places.js';
 
-const $ = id => document.getElementById(id), touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const veil = $('veil'), canvas = $('view');
 let gl; try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch { $('start').textContent = 'This browser has 3D graphics (WebGL) switched off'; $('bar').remove(); throw new Error('no webgl'); }
@@ -25,7 +25,8 @@ const spots = {}; for (const p of PLACES) spots[p.id] = p;
 let veilTimer; // the painting fills the screen, then dissolves into the place itself
 function visit(p, hold = 1000) {
   veil.style.transitionDuration = '.35s'; veil.style.backgroundImage = `url(assets/paintings/${p.img}.jpg)`; veil.style.opacity = 1; clearTimeout(veilTimer);
-  veilTimer = setTimeout(() => { stand(p); setSky(p.sky, true); zone(true); veil.style.transitionDuration = calm ? '.01s' : '2.2s'; veilTimer = setTimeout(() => veil.style.opacity = 0, hold); }, 380);
+  const t0 = performance.now(), lift = () => { if (arrived(pos.x, pos.z, 25) < 1 && performance.now() - t0 < 7000) return veilTimer = setTimeout(lift, 120); veil.style.transitionDuration = calm ? '.01s' : '2.2s'; veil.style.opacity = 0; };   // wait for the paint
+  veilTimer = setTimeout(() => { stand(p); setSky(p.sky, true); zone(true); veilTimer = setTimeout(lift, hold); }, 380);
 }
 
 function zone(now) {
@@ -63,7 +64,7 @@ function openDialog(d) { document.exitPointerLock?.(); for (const k in keys) key
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 function openPlaces() { endTour(); openDialog($('places')); }
 function openPainting(p) { endTour(); const d = $('painting'); d.querySelector('h2').textContent = p.title; const i = d.querySelector('img'); i.src = `assets/paintings/${p.img}.jpg`; const big = new Image(); big.onload = () => { if (d.open && d.querySelector('h2').textContent === p.title) i.src = big.src; }; big.src = `assets/large/${p.img}.jpg`; i.alt = `${p.title}, painting by Vincent van Gogh`; d.querySelector('.when').textContent = `${p.year}. ${p.home}.`; d.querySelector('.text').textContent = p.text; openDialog(d); }
-for (const p of PLACES) { const b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'); i.loading = 'lazy'; i.alt = ''; i.src = `assets/paintings/${p.img}.jpg`; s.textContent = p.title; b.append(i, s); b.onclick = () => { $('places').close(); visit(p); }; $('list').append(b); }
+for (const p of PLACES) { const b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'); i.loading = 'lazy'; i.alt = ''; i.src = `assets/easel/m/${p.img}.webp`; s.textContent = p.title; b.append(i, s); b.onclick = () => { $('places').close(); visit(p); }; $('list').append(b); }
 $('bPlaces').onclick = openPlaces; $('bPainting').onclick = () => here && openPainting(here); $('bStand').onclick = () => { endTour(); here && visit(here); };
 
 // ---------- guided walk ----------
@@ -103,7 +104,7 @@ function step(dt) {
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, .05); U.time.value += dt;
   if (playing) step(dt); else if (!calm) { cam.rotation.set(.05 + Math.sin(U.time.value * .2) * .02, .16 + Math.sin(U.time.value * .13) * .07, 0); }
-  skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
+  stream(cam.position.x, cam.position.z, +veil.style.opacity); skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
   crowd(dt, cam, pos, playing);
   if (painter) painter.position.y = height(painter.position.x, painter.position.z) - .04 + Math.abs(Math.sin(U.time.value * 2.4)) * .03;
   gl.render(scene, cam);
@@ -116,10 +117,9 @@ function begin(mode) { playing = true; $('intro').classList.add('gone'); $('intr
 $('start').onclick = () => begin(); $('tour').onclick = () => begin('tour'); addEventListener('hashchange', () => { const p = fromHash(); if (p && playing) { endTour(); visit(p); } });
 $('help').textContent = touch ? 'Left thumb walks, right thumb looks. Tap a place’s caption to see its painting.' : 'W A S D or arrow keys to walk, Shift to hurry, mouse to look. P lists the places, F shows the painting.';
 if (touch) DENS.v = .6;
-loading.onProgress = (_, a, b) => $('bar').value = a / b * .95;
 await loadPalettes(); await Promise.race([document.fonts?.load('40px "Caveat Brush"') ?? 0, new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-const loaded = new Promise(r => loading.onLoad = r); // set just before build(), which requests the rest
-build(); await loaded; for (const f of pendingInflate) f(); sizeEasels();
-stand(spots.cafe); setSky('rhone', true); skyTick(0, cam); gl.compile(scene, cam); gl.setAnimationLoop(frame);
+build(); textures(gl); stand(spots.cafe);
+for (let a; (a = arrived(pos.x, pos.z, 22)) < 1;) { $('bar').value = a; stream(pos.x, pos.z, true); await new Promise(r => setTimeout(r, 30)); }   // the café first; the rest follows while you walk
+spread(); setSky('rhone', true); skyTick(0, cam); gl.compile(scene, cam); gl.setAnimationLoop(frame);
 $('bar').hidden = true; $('bar').style.display = 'none'; $('start').disabled = false; $('start').textContent = 'Walk in'; $('tour').hidden = false; veil.style.opacity = 0;
 window.world = { visit, stand, spots, begin, step, pos, keys, cam, gl, scene, U, look: (y, p) => { yaw = y; pitch = p; }, here: () => here }; // handy in the console

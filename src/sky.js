@@ -1,5 +1,5 @@
 // The painted skies, wrapped round the world and set moving along their own brushstrokes; the water; the ground.
-import { THREE, U, tex, scene, height, WATER_Y, shore, sstep, RELIEF } from './core.js';
+import { THREE, U, tex, useAt, isLoaded, scene, height, WATER_Y, shore, sstep, RELIEF } from './core.js';
 
 // ar = height/width of the painted sky; az = compass bearing (radians, 0 = north, + = east) of its centre
 export const SKIES = {
@@ -34,11 +34,13 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(700, 40, 24), new THREE.Sha
 dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
 let cur = null, want = null, fogFrom = new THREE.Color(), fogTo = new THREE.Color();
 function put(k) { const s = slot(k); su.skA.value = su.skB.value; su.flA.value = su.flB.value; su.zeA.value = su.zeB.value; su.pA.value = su.pB.value; su.skB.value = s.sky; su.flB.value = s.flow; su.zeB.value = s.zen; su.pB.value = s.p; if (!su.skA.value) { su.skA.value = s.sky; su.flA.value = s.flow; su.zeA.value = s.zen; su.pA.value = s.p; } cur = k; fogFrom.copy(U.fogCol.value); fogTo.set(SKIES[k].fog); }
-for (const k in SKIES) slot(k);           // start every sky loading
+for (const k in SKIES) slot(k);
+export function skyAt(k, x, z, r) { const s = slot(k); for (const t of [s.sky, s.flow, s.zen]) useAt(t, x, z, r); }      // fetched as you come near
+const here = k => { const s = slot(k); return isLoaded(s.sky) && isLoaded(s.flow) && isLoaded(s.zen); };
 export function setSky(k, now) { want = k; if (now || !cur) { put(k); su.mixv.value = 1; U.fogCol.value.copy(fogTo); } }
 export function skyTick(dt, cam) {
   dome.position.copy(cam.position);
-  if (su.mixv.value >= 1 && want !== cur) { put(want); su.mixv.value = 0; }
+  if (su.mixv.value >= 1 && want !== cur && here(want)) { put(want); su.mixv.value = 0; }
   if (su.mixv.value < 1) { su.mixv.value = Math.min(1, su.mixv.value + dt / 2.6); U.fogCol.value.copy(fogFrom).lerp(fogTo, su.mixv.value); }
   scene.fog.color.copy(U.fogCol.value); scene.fog.near = U.fogNear.value; scene.fog.far = U.fogFar.value;
 }
@@ -48,12 +50,13 @@ scene.fog = new THREE.Fog(0x2b3a78, 45, 340);
 export const G = { x0: -270, z0: -280, w: 420, n: 1024 };
 const KIND = ['cobble', 'sand', 'path', 'wheat', 'soil', 'irissoil', 'beach', 'bluehill', 'bloomground'], cvs = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = G.n; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, G.n, G.n); return x; });
 const px = v => v / G.w * G.n;
+const soil = (k, x, z, r) => useAt(tex(k), x, z, r);
 function lay(kind, alpha, draw) { const i = KIND.indexOf(kind); cvs.forEach((c, j) => { c.save(); c.globalAlpha = alpha; c.fillStyle = c.strokeStyle = j === (i / 3 | 0) ? ['#f00', '#0f0', '#00f'][i % 3] : '#000'; c.setTransform(G.n / G.w, 0, 0, G.n / G.w, -px(G.x0), -px(G.z0)); draw(c); c.restore(); }); }
 export const trails = [];
-export function blob(kind, x, z, rx, rz = rx) { for (let k = 0; k < 6; k++) lay(kind, k === 5 ? 1 : .35, c => { c.beginPath(); c.ellipse(x, z, rx * (1.12 - k * .05), rz * (1.12 - k * .05), 0, 0, 7); c.fill(); }); }
-export function rect(kind, x0, z0, x1, z1) { lay(kind, 1, c => c.fillRect(x0, z0, x1 - x0, z1 - z0)); }
+export function blob(kind, x, z, rx, rz = rx) { soil(kind, x, z, Math.max(rx, rz)); for (let k = 0; k < 6; k++) lay(kind, k === 5 ? 1 : .35, c => { c.beginPath(); c.ellipse(x, z, rx * (1.12 - k * .05), rz * (1.12 - k * .05), 0, 0, 7); c.fill(); }); }
+export function rect(kind, x0, z0, x1, z1) { soil(kind, (x0 + x1) / 2, (z0 + z1) / 2, Math.min(60, Math.hypot(x1 - x0, z1 - z0) / 2)); lay(kind, 1, c => c.fillRect(x0, z0, x1 - x0, z1 - z0)); }
 export function trail(kind, pts, w) {
-  trails.push({ pts, w });
+  trails.push({ pts, w }); for (const p of pts) soil(kind, ...p, 8);
   for (const [k, a] of [[1.5, .35], [1.2, .5], [.9, 1]]) lay(kind, a, c => { c.lineWidth = w * k; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2); c.lineTo(...pts.at(-1)); c.stroke(); });
 }
 export function onTrail(x, z, pad = .6) { for (const { pts, w } of trails) for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < w / 2 + pad) return true; } return false; }
@@ -82,6 +85,7 @@ export function buildGround() {
 // ---------- water ----------
 export function buildWater() {
   const g = new THREE.PlaneGeometry(1400, 1400, 1, 1); g.rotateX(-Math.PI / 2); g.translate(300, WATER_Y, 100);
+  useAt(tex('water'), 75, 0, 20); useAt(tex('seafar'), 20, 130, 30); useAt(tex('sea'), 20, 125, 20);
   scene.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, night: { value: tex('water') }, day: { value: tex('seafar') }, surf: { value: tex('sea') } },
     vertexShader: `varying vec3 vP; varying float vF; void main(){ vP=position; vec4 mv=viewMatrix*vec4(position,1.); vF=-mv.z; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying vec3 vP; varying float vF; uniform float time,fogNear,fogFar; uniform vec3 fogCol; uniform sampler2D night,day,surf;

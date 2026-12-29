@@ -19,6 +19,7 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 
 ## How it is made
 
+- `tools/pack.py` is the last step after building any image: it writes the WebP files the site downloads (full size for computers, half size in `m/` for phones), the easel canvases and `src/texinfo.js`.
 - `tools/build_faces.py` fits a 3D head to 18 of his portraits and unwraps the painted faces onto it. The café owners, Joseph and Marie Ginoux, have their own faces.
 - `tools/sharpen.py` doubles the scans' resolution with Real-ESRGAN, blended with the original so his colour and grain stay. It feeds the world's surfaces only: the pictures shown as paintings are the untouched scans.
 - `tools/build_textures.py` cuts patches from scans of the paintings and grows them into seamless tiles by image quilting, straightens facades and pictures, cuts out figures, and reads the direction of the brushstrokes in each sky.
@@ -33,3 +34,7 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 ## Sources
 
 Van Gogh's paintings are in the public domain. Scans come from the CC0 dataset [jaddai/openbrush-van-gogh](https://huggingface.co/datasets/jaddai/openbrush-van-gogh); titles, dates and collections were added by hand. Figure mattes were made with the IS-Net model from [rembg](https://github.com/danielgatis/rembg). [three.js](https://threejs.org) (MIT) is in `vendor/`.
+
+## Loading
+
+Every surface starts in its average colour and gets its real texture nearest first, so you can walk in once the café has arrived. Phones drop textures again when they are far behind. The town is cut into squares and only the ones in view are drawn; see `tex()`, `stream()` and `Kit.build()` in `src/core.js`.

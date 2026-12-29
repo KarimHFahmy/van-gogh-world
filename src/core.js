@@ -1,23 +1,48 @@
 // Shared foundations: textures, terrain, the geometry kit, painted cards, collisions.
 import * as THREE from '../vendor/three.module.min.js';
+import INFO from './texinfo.js';
 export { THREE };
 
 export const U = { time: { value: 0 }, fogCol: { value: new THREE.Color(0x2b3a78) }, fogNear: { value: 45 }, fogFar: { value: 340 } };
 export const scene = new THREE.Scene();
 
 // ---------- textures ----------
-const manager = new THREE.LoadingManager();
-export const loading = manager;
-const loader = new THREE.TextureLoader(manager), cache = {};
-export function tex(name, { ext = 'jpg', dir = 'tex', data = false, mip = true } = {}) {
-  return cache[dir + name] ??= (() => {
-    const t = loader.load(`assets/${dir}/${name}.${ext}`);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+// Every texture starts as one pixel of its own average colour; the real one is fetched nearest first. Phones get half-size files
+// and let go of what is far away.
+export const SMALL = matchMedia('(pointer: coarse)').matches;
+const entries = {}, ready = []; let gl, busy = 0, fx = 0, fz = 0, reach = 22;      // reach: at first only what stands round the café
+const blank = e => { const t = e.t; t.dispose(); t.source = new THREE.Source(new ImageData(new Uint8ClampedArray(e.info.slice(2)), 1, 1)); t.needsUpdate = true; e.state = 0; };
+export function tex(name, { dir = 'tex', data = false, mip = true, near = Infinity } = {}) {
+  return (entries[dir + '/' + name] ??= (() => {
+    const t = new THREE.Texture(), info = INFO[dir][name], e = { t, info, dir, name, uses: [], near, state: 0, tries: 0 }; if (!info) throw new Error('no texture ' + name);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; t.userData.e = e;
     if (!mip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
-    return t;
-  })();
+    blank(e); return e;
+  })()).t;
+}
+export const useAt = (t, x, z, r) => { t.userData.e?.uses.push([x, z, r]); };          // where in the world it is seen; nowhere in particular = everywhere
+const gap = (e, x, z) => { if (!e.uses.length) return 0; let d = Infinity; for (const [a, b, r] of e.uses) d = Math.min(d, Math.hypot(a - x, b - z) - r); return d; };
+export const isLoaded = t => t.userData.e.state > 1;                                    // 0 waiting, 1 on its way, 2 here, 3 given up
+async function fetchTex(e) {
+  e.state = 1; busy++; const im = new Image(); im.src = `assets/${e.dir}/${SMALL ? 'm/' : ''}${e.name}.webp`;
+  try { await im.decode(); ready.push([e, im]); } catch { if (++e.tries < 3) setTimeout(() => { e.state = 0; }, 800 * e.tries); else e.state = 3; }
+  busy--; pump();
+}
+function show([e, im]) { const t = e.t; t.dispose(); t.source = new THREE.Source(im); t.needsUpdate = true; gl.initTexture(t); e.on?.(im); e.on = null; t.source.data = null; e.state = 2; }   // on the card now: the decoded copy can go
+function pump() {
+  const max = SMALL ? 5 : 10; if (busy >= max) return; const q = [];
+  for (const k in entries) { const e = entries[k], d = gap(e, fx, fz); if (!e.state && d < Math.min(e.near, reach)) q.push([d, e]); else if (e.state === 2 && d > (e.near < 1e3 ? 90 : SMALL ? 130 : Infinity)) blank(e); }
+  q.sort((a, b) => a[0] - b[0]); for (const [, e] of q.slice(0, max - busy)) fetchTex(e);
+}
+export const spread = () => { reach = SMALL ? 75 : Infinity; };
+let last = 0;
+export function stream(x, z, all) { fx = x; fz = z; if (ready.length) { do show(ready.shift()); while (all && ready.length); } const n = performance.now(); if (n - last > 250) { last = n; pump(); } }
+// how much of what is seen from here has arrived, 0 to 1
+export function arrived(x, z, R) { let n = 0, k = 0; for (const i in entries) { const e = entries[i]; if (gap(e, x, z) < Math.min(R, e.near)) { n++; if (e.state > 1) k++; } } return n ? k / n : 1; }
+export function textures(renderer) {
+  gl = renderer; const s = new THREE.Sphere(); scene.updateMatrixWorld(true);
+  scene.traverse(o => { const m = o.material, b = o.geometry?.boundingSphere; if (!m || !b || o.userData.everywhere) return; s.copy(b).applyMatrix4(o.matrixWorld); for (const t of [m.map, m.uniforms?.map?.value]) if (t?.userData?.e) useAt(t, s.center.x, s.center.z, s.radius); });
+  gl.domElement.addEventListener('webglcontextrestored', () => { ready.length = 0; for (const k in entries) if (entries[k].state === 2) blank(entries[k]); });
 }
 
 // ---------- deterministic randomness ----------
@@ -81,13 +106,13 @@ export function paint(name, { ext = 'jpg', cut = 0, glow = 0, dir } = {}) {
   return m;
 }
 const mats = {};
-const mat = key => mats[key] ??= paint(key.replace('!', ''), { glow: key.endsWith('!') ? 1 : 0 });   // "name!" glows
+const mat = key => mats[key] ??= paint(key.replace(/[!~]/g, ''), { glow: key.includes('!') ? 1 : 0 });   // "name!" glows, "name~" is too fine to see from afar
 
 // ---------- geometry kit ----------
 const col = c => c === undefined ? [1, 1, 1] : Array.isArray(c) ? c : new THREE.Color(c).toArray();
 export const INK = 0x141a33;
 export class Kit {
-  constructor() { this.b = {}; this.warp = .13; this.m = new THREE.Matrix4();   // warp: nothing Vincent painted is quite straight
+  constructor(split) { this.split = split; this.b = {}; this.warp = .13; this.m = new THREE.Matrix4();   // warp: nothing Vincent painted is quite straight
     this.v = new THREE.Vector3(); }
   at(x, y, z, ry, fn) { const o = this.m.clone(); this.m.multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); fn(this); this.m.copy(o); return this; }
   solid(x, z, w, d) { const e = this.m.elements, ry = Math.atan2(-e[2], e[0]); this.v.set(x, 0, z).applyMatrix4(this.m); solidBox(this.v.x, this.v.z, w, d, ry); }
@@ -116,7 +141,7 @@ export class Kit {
   line(A, B, r = .04, c = INK, m = 'plain') { const n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 1.5)), P = [], R = []; for (let i = 0; i <= n; i++) { P.push(A.map((v, j) => lerp(v, B[j], i / n))); R.push(r); } return this.tube(m, P, R, { n: 4, c }); }
   loop(P, r, c) { P.forEach((p, i) => this.line(p, P[(i + 1) % P.length], r, c)); return this; }
   tube(m, P, R, { n = 6, c, s = 1.2 } = {}) {
-    const b = this.bucket(m), k = col(c), V = P.map(p => new THREE.Vector3(...p)); let base, len = 0, t = new THREE.Vector3(), a = new THREE.Vector3(), e = new THREE.Vector3();
+    if (this.split && Math.max(...R) < .032) m += '~'; const b = this.bucket(m), k = col(c), V = P.map(p => new THREE.Vector3(...p)); let base, len = 0, t = new THREE.Vector3(), a = new THREE.Vector3(), e = new THREE.Vector3();
     V.forEach((p, i) => {
       t.copy(V[Math.min(i + 1, V.length - 1)]).sub(V[Math.max(i - 1, 0)]).normalize(); a.set(Math.abs(t.y) > .9 ? 1 : 0, Math.abs(t.y) > .9 ? 0 : 1, 0).cross(t).normalize(); e.crossVectors(t, a);
       if (i) len += p.distanceTo(V[i - 1]);
@@ -131,16 +156,19 @@ export class Kit {
     return this;
   }
   ball(m, x, y, z, r, o = {}) { const P = []; for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI; P.push([Math.cos(a) * r, y + Math.sin(a) * r * (o.sy ?? 1)]); } return this.lathe(m, x, z, P, { n: 8, ...o }); }
+  // the town kit is cut into squares, so that only what you face is drawn
   build(parent = scene) {
-    for (const k in this.b) {
-      const b = this.b[k], g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); g.computeBoundingSphere();
-      const mesh = new THREE.Mesh(g, mat(k)); mesh.matrixAutoUpdate = false; parent.add(mesh);
-    }
+    for (const k in this.b) { const b = this.b[k], cells = {};
+      for (let i = 0; i < b.i.length; i += 3) { const [q, w, e] = [b.i[i] * 3, b.i[i + 1] * 3, b.i[i + 2] * 3]; (cells[this.split ? Math.floor((b.p[q] + b.p[w] + b.p[e]) / 3 / CELL) + ',' + Math.floor((b.p[q + 2] + b.p[w + 2] + b.p[e + 2]) / 3 / CELL) : 0] ??= []).push(b.i[i], b.i[i + 1], b.i[i + 2]); }
+      for (const c in cells) {
+        const map = new Map(), P = [], T = [], C = [], I = cells[c].map(v => { let n = map.get(v); if (n === undefined) { map.set(v, n = map.size); P.push(b.p[v * 3], b.p[v * 3 + 1], b.p[v * 3 + 2]); T.push(b.u[v * 2], b.u[v * 2 + 1]); C.push(b.c[v * 3], b.c[v * 3 + 1], b.c[v * 3 + 2]); } return n; });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere();
+        const mesh = new THREE.Mesh(g, mat(k)), s = g.boundingSphere; mesh.matrixAutoUpdate = false; parent.add(mesh); if (this.split) cardSets.push({ m: mesh, c: s.center, r: s.radius, d: k.includes('~') ? 55 : 400 });
+      } }
     this.b = {};
   }
 }
+const CELL = 34;
 
 // ---------- instanced painted cards: single brushstrokes, wheat, flowers ----------
 const cardMats = {};
@@ -178,8 +206,7 @@ export const hex = h => new THREE.Color(h).toArray();
 export function inflate(name, H, depth, place) {
   const t = tex(name, { ext: 'webp' }), mesh = new THREE.Mesh(new THREE.BufferGeometry(), paint(name, { ext: 'webp', cut: .5 }));
   place(mesh); scene.add(mesh);
-  const make = () => {
-    const im = t.image; if (!im || !im.width) return false;
+  const make = im => {
     const GH = 72, GW = Math.max(8, Math.round(GH * im.width / im.height)), W = H * im.width / im.height, cv = document.createElement('canvas'); cv.width = GW + 1; cv.height = GH + 1;
     const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, GW + 1, GH + 1); const d = cx.getImageData(0, 0, GW + 1, GH + 1).data, w = GW + 1, N = w * (GH + 1);
     const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = d[i * 4 + 3] > 120 ? 1 : 0;
@@ -188,8 +215,7 @@ export function inflate(name, H, depth, place) {
     const P = [], UV = [], C = [], I = [];
     for (const s of [1, -1]) { const o = P.length / 3; for (let y = 0; y <= GH; y++) for (let x = 0; x <= GW; x++) { P.push((x / GW - .5) * W, (1 - y / GH) * H, s * Math.sqrt(u[y * w + x] / mx) * depth); UV.push(x / GW, 1 - y / GH); const k = s > 0 ? 1 : .8; C.push(k, k, k); }
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * w + x; if (a[i] || a[i + 1] || a[i + w] || a[i + w + 1]) I.push(o + i, o + i + w, o + i + 1, o + i + 1, o + i + w, o + i + w + 1); } }
-    const g = mesh.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return true;
+    const g = mesh.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere();
   };
-  pendingInflate.push(make); return mesh;
+  const e = t.userData.e; e.on = im => make(im); mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H / 2, 0), H); return mesh;
 }
-export const pendingInflate = [];
