@@ -29,11 +29,12 @@ function visit(p, hold = 1000) {
   veilTimer = setTimeout(() => { stand(p); setSky(p.sky, true); zone(true); veilTimer = setTimeout(lift, hold); }, 380);
 }
 
+let near;
 function zone(now) {
   let best = null, bd = 9; for (const p of PLACES) { if (p.inside) { if (inBox(p.inside)) { best = p; bd = 0; break; } continue; } const d = Math.hypot(pos.x - p.c[0], pos.z - p.c[1]) / p.r; if (d < bd) { bd = d; best = p; } }
-  if (best) setSky(best.sky, now);
+  if (best) { near = best; setSky(best.sky, now); }
   const show = bd < 1.05 ? best : null; if (show === here) return; here = show;
-  const c = $('caption'); c.classList.toggle('off', !here); if (here) { c.querySelector('h2').textContent = here.title; c.querySelector('p').textContent = here.year; } mix();
+  const c = $('caption'); c.classList.toggle('off', !here); if (here) { c.querySelector('h2').textContent = here.title; c.querySelector('p').textContent = here.year; }
 }
 
 // ---------- input ----------
@@ -79,10 +80,9 @@ let ac, band, walked = 0;
 const ringing = () => ac?.state === 'running' && $('bSound').getAttribute('aria-pressed') === 'true';
 async function sound() {
   const on = $('bSound').getAttribute('aria-pressed') !== 'true'; $('bSound').setAttribute('aria-pressed', on); $('bSound').textContent = on ? 'Sound on' : 'Sound off';
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const { orchestra } = await import('./sound.js'); band = orchestra(ac, ac.destination); mix(); }
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const { orchestra } = await import('./sound.js'); band = orchestra(ac, ac.destination, PLACES); band.warm(); }
   $('bSound').getAttribute('aria-pressed') === 'true' ? ac.resume() : ac.suspend();
 }
-function mix() { band?.go(here?.id ?? null); }
 const underfoot = () => PLACES.some(p => inBox(p.inside)) || ground() === .14 ? 'wood' : pos.x > -7 && pos.x < 7 && pos.z > -62 && pos.z < 4 || Math.hypot(pos.x, pos.z + 2) < 9 ? 'stone' : pos.z > 92 ? 'sand' : onTrail(pos.x, pos.z, 0) || Math.hypot((pos.x - 6) / 27, (pos.z - 6) / 16) < 1 ? 'path' : 'grass';
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if ($('bSound').getAttribute('aria-pressed') === 'true') ac.resume(); });
 $('bSound').onclick = sound;
@@ -105,7 +105,7 @@ function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, .05); U.time.value += dt;
   if (playing) step(dt); else if (!calm) { cam.rotation.set(.05 + Math.sin(U.time.value * .2) * .02, .16 + Math.sin(U.time.value * .13) * .07, 0); }
   stream(cam.position.x, cam.position.z, +veil.style.opacity); skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
-  crowd(dt, cam, pos, playing); if (ringing()) band?.tick();
+  crowd(dt, cam, pos, playing); if (ringing()) band?.tick(pos.x, pos.z, PLACES.find(p => inBox(p.inside))?.id, near?.sky);
   gl.render(scene, cam);
   if (playing && raw < .5) { frames++; spent += raw; if (spent > 1.5) { const ms = spent / frames * 1000; frames = spent = 0; if (ms > 27 && ratio > .7) { ratio = Math.max(.7, ratio * .82); resize(); } else if (ms < 13 && ratio < maxRatio) { if (++slow > 4) { slow = 0; ratio = Math.min(maxRatio, ratio * 1.12); resize(); } } else slow = 0; } }
 }

@@ -27,7 +27,7 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 - `src/sky.js` painted skies that flow along their own strokes, ground, water
 - `src/details.js` the small things: tableware, the carriage, the train, nets, smoke, petals, loose dabs of paint
 - `src/people.js` the people: sculpted bodies, faces from his portraits, walking, breathing, looking at you
-- `src/sound.js` the sound of each place, synthesised in the browser: talk, water, insects, bells, crows, footsteps
+- `src/sound.js` the sound of each place, from public-domain recordings listed in `assets/sound/SOURCES.md`; cut by `tools/build_sounds.py`
 - `src/flora.js` trees, wheat, flowers and crows, stroke by stroke
 - `src/places.js` the fifteen places, their layout and texts
 - `src/main.js` walking, menus, guided walk, sound
