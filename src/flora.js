@@ -85,13 +85,29 @@ export function reflections(lights, eye) {
     const c = pick(PAL.reflect); C.add([x, -.62, z], [0, 0, R(1.8, 3.6) * (.3 + d * 1.1)], [R(1.2, 2.4) * (.3 + d * 1.6), 0, 0], pick(STROKE), [c[0] * 1.6, c[1] * 1.5, c[2] * 1.1], -.9); }
   C.build();
 }
+// Crows with a body, fanned tail and fingered wings that beat, fold and glide; they bank as they turn. One draw call.
 export function crows(x, z, n) {
-  const g = new THREE.InstancedBufferGeometry(); // two wings and a body, drawn like Vincent's double-stroke birds
-  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .28, 0, 0, -.22, 1, .0, -.12, 0, 0, .28, 0, 0, -.22, -1, 0, -.12, .07, 0, .1, -.07, 0, .1, 0, 0, -.55], 3)); g.setAttribute('wing', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 0], 1));
-  const a = [], b = []; for (let i = 0; i < n; i++) { a.push(x + R(-22, 16), R(2.6, 11), z + R(-20, 20)); b.push(R(4, 16), R(0, 6.28), R(.12, .26) * (r() < .5 ? -1 : 1), R(.8, 1.35)); }
+  const P = [], S = [], I = [], add = (p, s = 0) => { P.push(...p); S.push(s); return S.length - 1; }, tri = (...t) => I.push(...t);
+  const B = [[.47, 0, .004], [.38, .012, .02], [.33, .03, .045], [.26, .034, .052], [.18, .012, .062], [.04, 0, .088], [-.12, 0, .072], [-.26, .006, .034]], K = 7;          // beak to rump: z, height, radius
+  B.forEach(([q, y, w], j) => { for (let i = 0; i < K; i++) { const a = i / K * 6.2832; add([Math.sin(a) * w, y + Math.cos(a) * w * .85, q]); if (j) { const o = (j - 1) * K, e = (i + 1) % K; tri(o + i, o + e, o + K + e, o + i, o + K + e, o + K + i); } } });
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * .17, o = add([Math.sin(a) * .02, .01, -.2]); add([Math.sin(a - .085) * .3, 0, -.2 - Math.cos(a) * .29]); add([Math.sin(a) * .33, .004, -.2 - Math.cos(a) * .33]); add([Math.sin(a + .085) * .3, 0, -.2 - Math.cos(a) * .29]); tri(o, o + 1, o + 2, o, o + 2, o + 3); }
+  for (const s of [-1, 1]) { const o = S.length, N = 7, lead = t => .15 + .1 * Math.sin(Math.min(1, t * 2) * 1.57) - .26 * Math.max(0, t - .45), rear = t => -.13 - .05 * Math.sin(t * 9) - .02 * t;
+    for (let i = 0; i <= N; i++) { const t = i / N * .68, l = lead(t), e = rear(t) - (i % 2 ? .025 : 0); add([t, .018 * (1 - t), l], s * (t + .001)); add([t, .03 * (1 - t), (l + e) / 2], s * (t + .001)); add([t, 0, e], s * (t + .001)); if (i) for (const c of [0, 1]) { const a = o + (i - 1) * 3 + c; tri(a, a + 1, a + 4, a, a + 4, a + 3); } }
+    for (let i = 0; i < 6; i++) { const u = i / 5, z0 = lerp(lead(.68), rear(.68), u), a = lerp(.12, 1.2, u), L = lerp(.36, .24, u), x1 = .66 + Math.cos(a) * L, z1 = z0 - Math.sin(a) * L, q = add([.64, 0, z0 + .03], s * .64); add([.64, 0, z0 - .045], s * .64); add([x1, 0, z1 - .012], s * x1); add([lerp(.66, x1, .6), 0, lerp(z0, z1, .6) + .028], s * lerp(.66, x1, .6)); tri(q, q + 1, q + 2, q, q + 2, q + 3); } }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('wing', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I);
+  const a = [], b = []; for (let i = 0; i < n; i++) { a.push(x + R(-24, 14), 3.4 + 9 * r() ** 1.6, z + R(-20, 20)); b.push(R(5, 16), R(0, 6.28), R(1.7, 2.9) * (r() < .5 ? -1 : 1), R(.72, 1.02)); }
   g.setAttribute('c', new THREE.InstancedBufferAttribute(new Float32Array(a), 3)); g.setAttribute('q', new THREE.InstancedBufferAttribute(new Float32Array(b), 4)); g.instanceCount = n;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute float wing; attribute vec3 c; attribute vec4 q; uniform float time; varying float vF;
-    void main(){ float a=q.y+time*q.z; float f=sin(time*7.+q.y*9.)*step(-.2,sin(time*.6+q.y*5.)); vec3 p=position*q.w; p.y+=wing*(.18+.5*f)*q.w; float s=sign(q.z); vec2 d=vec2(-sin(a),cos(a))*s; vec3 w=vec3(d.y*p.x+d.x*-p.z,p.y,-d.x*p.x+d.y*-p.z);
-    w+=c+vec3(cos(a)*q.x,sin(a*2.+q.y)*1.2,sin(a)*q.x); vec4 mv=viewMatrix*vec4(w,1.); vF=-mv.z; gl_Position=projectionMatrix*mv; }`, fragmentShader: `void main(){ gl_FragColor=vec4(.035,.035,.06,1.); }` }));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute float wing; attribute vec3 c; attribute vec4 q; uniform float time; varying vec3 vP; varying vec2 vL; varying float vF;
+    vec3 at(float a){ return c+vec3(cos(a)*q.x,sin(a*2.+q.y)*.9+.5*sin(a*3.+q.x),sin(a)*q.x*(.62+.2*sin(q.y*3.))); }
+    void main(){ float a=q.y+time*q.z/q.x, e=.04*sign(q.z); vec3 o=at(a), d=at(a+e)-o; float glide=smoothstep(.1,.6,sin(time*.55+q.y*7.)), T=time*(11.+3.*fract(q.y*3.7))+q.y*20., amp=mix(.72,.07,glide), t=abs(wing);
+      vec3 p=position; vec2 bias=vec2(mix(.1,.22,glide),mix(-.05,.06,glide));
+      if(t>0.){ float in1=bias.x+amp*sin(T), in2=bias.y+amp*1.25*sin(T-1.05), i=min(t,.38), u=max(t-.38,0.), fold=1.-.28*max(0.,cos(T))*(1.-glide); p.x=sign(wing)*(.04+cos(in1)*i+cos(in2)*u*fold); p.y+=.03+sin(in1)*i+sin(in2)*u; p.z-=u*(1.-fold)*.8; }
+      p.y-=.05*amp*sin(T); vL=vec2(t,position.z); p*=q.w*1.12;
+      vec3 f=normalize(d), s=normalize(cross(vec3(0.,1.,0.),f)), n=cross(f,s); float k=.42*sign(q.z)*(1.+.4*sin(time*.7+q.y*5.)); vec3 s2=s*cos(k)-n*sin(k), n2=n*cos(k)+s*sin(k);
+      vec4 w=vec4(o+s2*p.x+n2*p.y+f*p.z,1.); vP=w.xyz; vec4 mv=viewMatrix*w; vF=-mv.z; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying vec3 vP; varying vec2 vL; varying float vF; uniform vec3 fogCol; void main(){ vec3 n=normalize(cross(dFdx(vP),dFdy(vP))), v=normalize(cameraPosition-vP); if(dot(n,v)<0.) n=-n; float l=.5+.5*n.y, s=.5+.5*sin(vL.x*46.+vL.y*24.), near=1.-smoothstep(8.,30.,vF);
+      vec3 c=mix(vec3(.010,.011,.022),vec3(.05,.075,.17),l*(.35+.65*s*near)); gl_FragColor=vec4(mix(c,fogCol,smoothstep(40.,190.,vF)*.45),1.);
+      #include <colorspace_fragment>
+    }` }));
   m.frustumCulled = false; scene.add(m); return m;
 }

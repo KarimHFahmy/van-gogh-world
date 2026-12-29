@@ -12,10 +12,10 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 
 | | |
 |---|---|
-| Walk / hurry | W A S D or arrows / Shift |
-| Look | mouse (click to capture) or Q and E |
-| Map and places, painting, Vincent's viewpoint | M, F, V |
-| Phone | left thumb walks, right thumb looks |
+| Walk | click or tap the ground, or W A S D or arrows; Shift to hurry |
+| Look | drag, or Q and E |
+| Paintings, map, this painting, Vincent's viewpoint | P, M, F, V |
+| Phone | tap to walk there, or the stick on the left; drag to look |
 
 ## How it is made
 

@@ -15,25 +15,43 @@ button.main { background: var(--gas); color: var(--deep); font-weight: 700; } bu
 #intro.gone { opacity: 0; pointer-events: none; }
 progress { display: block; width: min(300px, 80%); height: 5px; margin-top: 18px; appearance: none; border: 0; background: rgba(255, 255, 255, .2); }
 progress::-webkit-progress-bar { background: rgba(255, 255, 255, .2); } progress::-webkit-progress-value { background: var(--gas); } progress::-moz-progress-bar { background: var(--gas); }
-#hud nav { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; gap: 8px; }
-#caption { position: fixed; left: calc(20px + env(safe-area-inset-left)); bottom: calc(20px + env(safe-area-inset-bottom)); max-width: min(560px, calc(100vw - 40px)); padding: 16px 18px; border-radius: 6px; background: rgba(12, 20, 54, .78); transition: opacity .6s, transform .6s; }
-#caption.off { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; }
-#caption h2 { font-size: 34px; color: var(--gas); } #caption p { margin: 4px 0 12px; }
-#stick { position: fixed; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 2px solid rgba(253, 246, 220, .5); display: none; pointer-events: none; }
-#stick i { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 207, 63, .75); }
+#hud nav { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: 8px; }
+#bSound { width: 48px; padding: 0; display: grid; place-items: center; } #bSound svg { width: 26px; fill: var(--chalk); stroke: var(--chalk); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #bSound path + path { fill: none; }
+#bSound span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #bSound[aria-pressed=true] .mute, #bSound[aria-pressed=false] .on { display: none; }
+/* the name of the place: one small tag, clear of the thumbs */
+#caption { position: fixed; left: calc(12px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: min(340px, calc(100vw - 24px)); padding: 5px 14px 5px 5px; text-align: left; transition: opacity .6s, transform .6s, background .2s; }
+#caption img { width: 46px; height: 38px; object-fit: cover; border-radius: 2px; } #caption b { display: block; font: 400 21px/1.05 "Caveat Brush", "Segoe Print", cursive; color: var(--gas); } #caption small { font-size: 15px; line-height: 1.1; }
+#caption.off { opacity: 0; transform: translateY(-10px); pointer-events: none; visibility: hidden; }
+#view { cursor: grab; } #view.drag { cursor: grabbing; }
+/* the walking stick rests in its corner and jumps to the thumb */
+#stick { position: fixed; left: calc(84px + env(safe-area-inset-left)); top: calc(100% - 96px - env(safe-area-inset-bottom)); width: 116px; height: 116px; margin: -58px; border-radius: 50%; border: 2px solid rgba(253, 246, 220, .6); background: rgba(12, 20, 54, .32); display: none; pointer-events: none; }
+.thumbs #stick { display: block; } .touring #stick, .touring #coach { visibility: hidden; }
+#stick i { position: absolute; left: 32px; top: 32px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 207, 63, .85); }
+#stick::before, #stick::after { content: ""; position: absolute; inset: 9px; background: linear-gradient(var(--chalk), var(--chalk)); opacity: .8; clip-path: polygon(50% 0, 57% 9%, 43% 9%, 50% 0, 50% 100%, 57% 91%, 43% 91%, 50% 100%); } #stick::after { transform: rotate(90deg); }
+#coach p, #touring { position: fixed; margin: 0; padding: 8px 14px; border-radius: 4px; background: rgba(12, 20, 54, .82); font-weight: 500; font-size: 18px; line-height: 1.2; text-align: center; pointer-events: none; transition: opacity .5s; } #coach p.done { opacity: 0; }
+#coach { display: none; } #coach.show { display: block; }
+#coach .tap, #touring { left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); } #coach .tap { bottom: calc(238px + env(safe-area-inset-bottom)); } #touring { bottom: calc(24px + env(safe-area-inset-bottom)); }
+#coach .walk { left: calc(20px + env(safe-area-inset-left)); bottom: calc(168px + env(safe-area-inset-bottom)); width: 128px; } #coach .look { right: calc(20px + env(safe-area-inset-right)); bottom: calc(168px + env(safe-area-inset-bottom)); width: 128px; }
+#coach .look i { position: absolute; left: 42px; top: calc(100% + 38px); width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--gas); background: rgba(255, 207, 63, .3); animation: sway 2.6s ease-in-out infinite; } .teach #stick i { animation: nudge 2.6s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: translateX(-40px); } 50% { transform: translateX(40px); } } @keyframes nudge { 0%, 25%, 100% { transform: none; } 60%, 80% { transform: translateY(-34px); } }
+body:not(.thumbs) #coach .walk, body:not(.thumbs) #coach .look { display: none; } body:not(.thumbs) #coach .tap { top: auto; bottom: 28px; }
 dialog { width: min(1060px, 94vw); max-height: 92dvh; padding: 0; border: 0; border-radius: 6px; background: var(--deep); color: var(--chalk); overflow: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: rgba(6, 10, 30, .72); }
 dialog header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 14px 20px; background: var(--deep); } dialog h2 { font-size: 34px; color: var(--gas); }
 #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 4px 20px 24px; }
 #list button { display: flex; flex-direction: column; justify-content: flex-start; height: auto; padding: 0 0 12px; text-align: left; line-height: 1.25; background: var(--night); overflow: hidden; } #list button:hover { background: #24378c; }
 #list img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; margin-bottom: 10px; } #list span { display: block; padding: 0 12px; }
-.atlas { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: start; } .atlas #list { padding-left: 0; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-#map { position: sticky; top: 78px; margin: 4px 20px 24px; aspect-ratio: 206 / 268; max-height: calc(92dvh - 104px); max-width: calc(100% - 40px); background: var(--night); }
-#map img { display: block; width: 100%; height: 100%; }
-#map button { position: absolute; width: 32px; height: 32px; min-height: 0; margin: -16px; padding: 0; border-radius: 50%; border: 2px solid var(--deep); background: var(--chalk); color: var(--deep); font-weight: 700; font-size: 16px; } #map button::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; } #map button:hover, #map button[aria-current] { background: var(--gas); z-index: 1; }
-#you { position: absolute; z-index: 2; width: 24px; height: 28px; margin: -14px -12px; background: #d8351c; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); filter: none; pointer-events: none; }
-#painting img { display: block; max-width: 100%; max-height: 66dvh; margin: 0 auto; } .facts { padding: 14px 20px 22px; max-width: 46em; margin: 0 auto; user-select: text; -webkit-user-select: text; } .facts p { margin: 0 0 8px; } .when { color: var(--gas); }
-@media (max-width: 600px) { #intro p { font-size: 17px; } #caption { padding: 12px 14px; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; } #caption h2 { font-size: 27px; } #caption button { padding: 0 12px; font-size: 16px; } #list, .atlas #list { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 14px 20px; } }
-@media (max-width: 760px) { .atlas { display: block; } #map { position: relative; top: 0; margin: 4px 14px 18px; max-width: none; max-height: none; } .atlas #list { padding-left: 14px; } }
-@media (max-height: 480px) { #intro h1 { font-size: 52px; } #intro { padding-top: 40px; } #intro p { margin: 8px 0 12px; font-size: 16px; } #caption p { display: none; } #caption h2 { margin-bottom: 8px; } }
-@media (prefers-reduced-motion: reduce) { #veil, #caption, #intro { transition-duration: .01s; } }
+.lead { margin: 0; padding: 0 20px 14px; }
+.atlas { display: grid; grid-template-columns: auto minmax(220px, 1fr); gap: 24px; align-items: start; padding: 4px 20px 22px; }
+#map { position: relative; aspect-ratio: 206 / 268; height: min(calc(92dvh - 104px), 760px); max-width: 100%; background: var(--night); } #map > img { display: block; width: 100%; height: 100%; border-radius: 4px; }
+#map button { position: absolute; width: 11.4%; aspect-ratio: 1; min-height: 0; padding: 0; translate: -50% -50%; border-radius: 50%; border: 2px solid var(--chalk); background: var(--night) center/cover; box-shadow: 0 1px 5px rgba(6, 10, 30, .7); } #map button::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+#map button[aria-pressed=true] { border: 4px solid var(--gas); scale: 1.22; z-index: 1; }
+#you { position: absolute; z-index: 2; width: 22px; height: 28px; margin: -14px -11px; background: #e23a1c; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); pointer-events: none; }
+#pick > img { display: block; width: 100%; max-height: 46dvh; object-fit: cover; border-radius: 4px; margin-bottom: 14px; } #pick h3 { margin: 0; font: 400 28px/1.05 "Caveat Brush", "Segoe Print", cursive; color: var(--gas); } #pick p { margin: 6px 0 14px; } #pick:not(.chosen) .main { display: none; }
+#painting img { display: block; max-width: 100%; max-height: 66dvh; margin: 0 auto; } .facts { padding: 14px 20px 22px; max-width: 46em; margin: 0 auto; user-select: text; -webkit-user-select: text; } .facts p { margin: 0 0 8px; } .facts button { margin-top: 8px; } .when { color: var(--gas); }
+@media (max-width: 600px) { #intro p { font-size: 17px; } #list { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 14px 20px; } }
+@media (max-width: 640px) { #caption { top: calc(68px + env(safe-area-inset-top)); } }
+@media (max-width: 760px) and (orientation: portrait) { .atlas { display: block; padding: 0 12px 12px; } #map { width: min(100%, calc((92dvh - 190px) * 206 / 268)); height: auto; margin: 0 auto; } dialog header { padding: 10px 12px 10px 16px; }
+  #pick { display: flex; gap: 12px; align-items: center; margin-top: 12px; min-height: 92px; } #pick > img { width: 92px; height: 92px; margin: 0; } #pick div { flex: 1; } #pick h3 { font-size: 21px; } #pick p { margin: 2px 0 6px; font-size: 16px; line-height: 1.25; } #pick .main { width: 100%; } }
+@media (max-height: 480px) { #intro h1 { font-size: 52px; } #intro { padding-top: 40px; } #intro p { margin: 8px 0 12px; font-size: 16px; } #coach .walk { left: 160px; bottom: 60px; } #coach .look { right: 160px; bottom: 60px; } #coach .look i { left: calc(100% + 34px); top: 0; } #coach .tap { bottom: auto; top: 34%; } #map { width: 336px; height: auto; } #pick { position: sticky; top: 76px; } #pick > img { max-height: 24dvh; margin-bottom: 8px; } #pick h3 { font-size: 24px; } #pick p { margin: 2px 0 8px; } }
+@media (prefers-reduced-motion: reduce) { #veil, #caption, #intro { transition-duration: .01s; } #coach i, #stick i { animation: none !important; } }
