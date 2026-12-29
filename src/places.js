@@ -3,6 +3,7 @@ import { THREE, U, scene, Kit, INK, rng, height, solidBox, solidCircle, inflate,
 import { blob, rect, trail, buildGround, buildWater } from './sky.js';
 import * as F from './flora.js';
 import { details, chimneys } from './details.js';
+import { person, walker } from './people.js';
 const r = rng(5), R = (a, b) => a + (b - a) * r(), pick = a => a[r() * a.length | 0], PI = Math.PI;
 
 // yaw: 0 looks north (-z), PI/2 looks west, -PI/2 east, PI south
@@ -66,25 +67,6 @@ export function chair(k, x, z, ry, y = 0, wood = [1, .72, .25], seat = 'rush', s
     for (const [a, b] of [[-.2, .2], [.2, .2]]) L([a, 0, b], [a, .46, b]); for (const a of [-.2, .2]) L([a, 0, -.2], [a * 1.05, .98, -.27]);
     k.box(seat, 0, .43 * s, 0, .46 * s, .05 * s, .46 * s, { s: .8, c: seat === 'rush' ? undefined : wood }); for (const h of [.62, .76, .9]) L([-.21, h, -.24], [.21, h, -.24], .03); for (const h of [.16, .28]) { L([-.2, h, .2], [.2, h, .2], .018); L([-.2, h, -.2], [-.2, h, .2], .018); L([.2, h, -.2], [.2, h, .2], .018); } });
 }
-export function person(k, x, z, ry, { y = height(x, z), coat = [.16, .2, .4], legs = [.12, .13, .25], skirt, hat, skin = [.95, .68, .42], sit = 0, slump = 0 } = {}) {
-  if (!sit) solidCircle(x, z, .3);
-  k.at(x, y - (sit ? .36 : 0), z, ry, () => {
-    if (skirt) k.lathe('plain', 0, 0, [[.34, .02], [.3, .4], [.17, .95]], { n: 9, c: skirt });
-    else if (sit) for (const a of [-.1, .1]) k.tube('plain', [[a, .85, 0], [a, .84, .42], [a, .38, .46]], [.1, .085, .06], { n: 5, c: legs });
-    else for (const a of [-.1, .1]) k.tube('plain', [[a, .95, 0], [a, .5, a * .6], [a, .03, a * 1.4]], [.11, .08, .06], { n: 5, c: legs });
-    const f = slump * .35; k.tube('plain', [[0, .84, 0], [0, 1.1, f * .4], [0, 1.4, f], [0, 1.5, f * 1.1]], [.19, .21, .2, .08], { n: 8, c: coat });
-    for (const a of [-1, 1]) k.tube('plain', [[a * .2, 1.4, f], [a * .28, 1.16, f + .05], [a * .16, 1.02, f + .3]], [.075, .065, .045], { n: 5, c: coat });
-    const hy = 1.64 - slump * .22, hz = f * 1.5; k.ball('plain', 0, hy, hz, .115, { sy: 1.15, c: skin });
-    k.ball('plain', 0, hy + .045, hz - .03, .122, { sy: .95, c: hat === 'none' ? [.5, .3, .1] : [.14, .1, .1] });
-    const D = [.09, .05, .04], w = Math.sin(x * 12.9 + z * 7.3), low = c => c.map(v => v * .55), F0 = hz + .108;      // a face in a few strokes
-    for (const a of [-1, 1]) { k.ball('plain', a * .042, hy + .012, F0 - .006, .013, { n: 5, c: D }); k.line([a * .02, hy + .045, F0], [a * .066, hy + .04, F0 - .018], .007, D); k.ball('plain', a * .112, hy, hz, .026, { n: 5, c: low(skin) });
-      k.ball('plain', a * .155, 1.01, f + .33, .045, { n: 6, c: skin }); if (!skirt) k.tube('plain', sit ? [[a * .1, .4, .44], [a * .1, .37, .62]] : [[a * .1, .05, a * .14 - .06], [a * .1, .04, a * .14 + .17]], [.065, .045], { n: 6, c: [.12, .08, .07] }); }
-    k.tube('plain', [[0, hy + .025, F0 - .005], [0, hy - .025, F0 + .024]], [.012, .019], { n: 5, c: skin.map(v => v * .92) }); k.line([-.032, hy - .062, F0 - .004], [.032, hy - .062, F0 - .004], .009, [.5, .14, .1]);
-    if (!skirt && w > -.2) { k.tube('plain', [[-.055, hy - .05, F0 - .004], [0, hy - .038, F0 + .012], [.055, hy - .05, F0 - .004]], [.008, .017, .008], { n: 5, c: w > .5 ? [.5, .24, .07] : D }); if (w > .5) k.ball('plain', 0, hy - .1, F0 - .045, .058, { n: 7, c: [.5, .24, .07] }); }
-    if (skirt) k.ball('plain', 0, hy + .06, hz - .13, .065, { n: 7, c: [.16, .1, .08] }); k.line([-.09, 1.46, f + .1], [0, 1.33, f + .19], .018, [.95, .92, .82]); k.line([.09, 1.46, f + .1], [0, 1.33, f + .19], .018, [.95, .92, .82]); if (!skirt) for (const q of [1.24, 1.15]) k.ball('plain', 0, q, f * .7 + .205, .013, { n: 5, c: [.85, .7, .35] }); else k.lathe('plain', 0, 0, [[.185, .93], [.19, 1]], { n: 9, c: low(skirt) });
-    if (hat && hat !== 'none') k.lathe('plain', 0, hz, [[.128, hy + .085], [.125, hy + .13]], { n: 9, c: low(hat) });
-    if (hat && hat !== 'none') k.lathe('plain', 0, hz, [[.25, hy + .05], [.13, hy + .08], [.12, hy + .2], [0, hy + .22]], { n: 9, c: hat }); });
-}
 function lampGlow(set, x, y, z, s) { set.add([x, y, z], [s, 0, 0], [0, s, 0], [0, 0, 1, 1], [1.25, 1.2, 1], -9); }
 function windowAt(k, m, x, y, z, w, h, ry, { c, shut } = {}) { k.at(x, y, z, ry, () => { k.quad(m, [-w / 2, 0, .04], [w / 2, 0, .04], [w / 2, h, .04], [-w / 2, h, .04], [0, 0, 1, 1], c); k.box('plain', 0, -.13, .09, w + .24, .09, .2, { c: [.42, .42, .5] }); k.loop([[-w / 2, 0, .05], [w / 2, 0, .05], [w / 2, h, .05], [-w / 2, h, .05]], .035); if (m === 'plain!') { k.line([0, 0, .06], [0, h, .06], .025); k.line([-w / 2, h * .5, .06], [w / 2, h * .5, .06], .025); }
   if (shut) for (const a of [-1, 1]) { const X = a * (w * .5 + w * .27); k.quad(shut, [X - w * .25, -.05, .06], [X + w * .25, -.05, .06], [X + w * .25, h + .05, .06], [X - w * .25, h + .05, .06], a < 0 ? [0, 0, 1, 1] : [1, 0, 0, 1]); } }); }
@@ -122,7 +104,7 @@ function cafe(k) {
   G.build();
   const T = [[-4.9, -15], [-3.2, -14.7], [-2.1, -17], [-4.4, -18], [-2.7, -20], [-4.7, -21.4], [-2.2, -23], [-4, -24.8], [-2.6, -27], [-4.6, -28.6], [.6, -16.4], [.9, -20.6]];
   T.forEach(([x, z], i) => { const y = x < -1.2 ? .14 : 0; table(k, x, z, y); for (const a of [R(0, 1), R(2.4, 3.6)]) { const cx = x + Math.sin(a) * .78, cz = z + Math.cos(a) * .78; chair(k, cx, cz, a + PI, y, [1, .62, .2]); if (i > 2 && i < 10 && r() < .62) person(k, cx, cz, a + PI, { y: y + .06, sit: 1, coat: pick([[.13, .16, .32], [.3, .16, .12], [.12, .3, .26], [.4, .3, .12]]), hat: pick([undefined, [.12, .12, .2], [.8, .6, .2]]) }); } });
-  person(k, -3.5, -22.2, .1, { y: .14, coat: [1.1, 1.08, 1], legs: [.95, .93, .85] });               // the waiter in white
+  person(k, -3.5, -22.2, .1, { y: .14, coat: [1.1, 1.08, 1], legs: [.95, .93, .85], face: 1, pose: 'tray', apron: 1, dress: 0 });               // the waiter in white
   // the blue doorway that frames the left of the picture
   k.box('lilac', -9.5, 0, -10.2, 7, 8.5, 4.6, { s: 3, c: [.3, .42, .9], ink: .06 }); solidBox(-9.5, -10.2, 7, 4.6); gable(k, -9.5, -10.2, 7, 4.6, 8.5, 1.8, 'slate', { ry: PI / 2, c: [.5, .55, .9] });
   windowAt(k, 'plain!', -7.5, .9, -7.9, 1.8, 2.4, 0, { c: [1.2, 1.05, .45] }); windowAt(k, 'plain!', X, .9, -10.2, 1.7, 2.4, PI / 2, { c: [1.2, 1.05, .45] }); k.box('lilac', -9.5, 3.7, -10.2, 7.3, .45, 4.9, { c: [.25, .38, .85], ink: .04 });
@@ -205,7 +187,8 @@ function nightCafe(k) {
   const slump = (x, z, y, o) => person(k, x, z, y, { y: .1, sit: 1, slump: 1, ...o });
   for (const [x, z, a] of [[-29.4, 13.4, PI], [-26.6, 13.6, PI], [-23.2, 13.6, PI], [-20.2, 13.4, PI], [-28, 3.7, 0], [-25.2, 3.6, 0], [-20.4, 3.6, 0]]) { const s = a ? 1 : -1; k.box('felt', x, .74, z, 1.5, .08, .85, { ink: .025, s: 1.2, c: [1, 1.2, 1.25] }); k.lathe('plain', x, z, [[.05, .74], [.05, .3], [.3, .05]], { n: 6, c: [.12, .16, .12] }); solidBox(x, z, 1.5, .85); k.lathe('plain', x + .3, z, [[.05, .82], [.05, 1.05], [.02, 1.15], [.02, 1.22]], { n: 6, c: [.1, .25, .15] }); k.lathe('plain', x - .1, z + .1, [[.04, .82], [.05, .95]], { n: 6, c: [1, 1, .85] });
     chair(k, x, z - s * .75, s > 0 ? 0 : PI, .05, [.95, .55, .2], 'awning'); if (r() < .75) slump(x + .1, z + s * .62, a, { coat: pick([[.1, .25, .22], [.12, .16, .3], [.2, .2, .15]]), hat: pick([undefined, [.8, .65, .25], [.15, .12, .15]]) }); }
-  person(k, -26.8, 7, .9, { y: .05, coat: [1.1, 1.1, .85], legs: [1.05, 1.05, .8] });           // Ginoux, the owner, in his white coat
+  person(k, -26.8, 7, .9, { y: .05, coat: [1.1, 1.1, .85], legs: [1.05, 1.05, .8], face: 3, pose: 'hip', dress: 1 });           // Joseph Ginoux, the owner, with the face Vincent gave him
+  person(k, -30.55, 4.75, 1.3, { y: .05, coat: [.1, .13, .24], skirt: [.09, .12, .22], face: 9, fichu: 1 });   // and Marie Ginoux, l'Arlésienne, at the end of the bar
 }
 function townEdge(k) {
   // south side of the square, with the road out between the houses
@@ -223,7 +206,7 @@ function quay(k) {
   k.wall('bluehill', [205, -3, 210], [205, -3, -260], [205, 5, -260], [205, 5, 210], 30, [.55, .6, .85]); for (let i = 0; i < 46; i++) { const z = -230 + i * 9 + R(-3, 3), w = R(6, 13), h = R(4, 11); k.box('night', 206, 0, z, 8, h, w, { s: 8, c: [1.1, 1.25, 2.2] }); if (r() < .3) k.lathe('night', 204, z, [[2.4, h], [1.6, h + 6], [0, h + 12]], { n: 5, c: [1, 1.2, 2.2] }); }
   const G = new Cards('lamp', { maxDist: 500 }); for (const [x, z] of L) { const s = R(6, 11); G.add([x, R(2.6, 4.6), z], [0, 0, s], [0, s, 0], [0, 0, 1, 1], [1.7, 1.4, .8], -9); k.box('plain!', x, 1.2, z, .4, 1.8, 1.2, { c: [1.5, 1.1, .35] }); } G.build(); F.reflections(L, [50, 9]);
   for (const [x, z, a, c] of [[64, 15, 1.75, [.2, .3, .5]], [65.5, 20.5, 1.4, [.35, .3, .4]], [66, -4, 1.5, [.25, .35, .4]]]) boat(k, x, z, a, { y: WATER_Y - .28, stripes: [c, [.12, .16, .3], c, [.1, .12, .25]], mast: 5, sail: 0 });
-  person(k, 54.4, 13.2, 2.3, { coat: [.14, .2, .42], hat: [.75, .6, .25] }); person(k, 55.05, 13, 2.4, { coat: [.2, .2, .38], skirt: [.45, .18, .2], hat: [.3, .5, .4] });
+  person(k, 54.4, 13.2, 2.3, { coat: [.14, .2, .42], hat: [.75, .6, .25], face: 7, pose: 'armR' }); person(k, 54.92, 13.1, 2.34, { pose: 'armL', face: 12, coat: [.2, .2, .38], skirt: [.45, .18, .2], hat: [.3, .5, .4] });
 }
 function boat(k, x, z, ry, { y = height(x, z), stripes, mast = 7, len = 6.4, beam = 1.15, lean = 0, yard = 1 } = {}) {
   k.at(x, y, z, ry, () => { const N = 14, prof = t => { const s = t * 2 - 1, w = Math.pow(1 - Math.abs(s) ** 2.4, .62) * beam, sheer = .95 + 1.0 * Math.pow(Math.abs(s), 2.6) * (s > 0 ? 1.15 : .8), keel = .55 * Math.pow(Math.abs(s), 3); return [s * len / 2 * (1 + .04 * sheer), w, sheer, keel]; }, ring = (t, v) => { const [X, w, sh, ke] = prof(t), y = ke + (sh - ke) * v; return [X, y, w * Math.pow(v, .45)]; }, V = [0, .42, .7, .86, 1], P = [];

@@ -2,12 +2,13 @@
 import { THREE, U, scene, INK, rng, height, solidBox, solidCircle, tex, hex, WATER_Y, shore } from './core.js';
 import { onTrail } from './sky.js';
 import * as F from './flora.js';
-import { PLACES, person, chair, table, sign, put } from './places.js';
+import { PLACES, chair, table, sign, put } from './places.js';
+import { person, walker } from './people.js';
 const r = rng(77), R = (a, b) => a + (b - a) * r(), pick = a => a[r() * a.length | 0], PI = Math.PI;
 const C = s => s.split(' ').map(c => hex('#' + c));
 
 export function details(k) {
-  ground(); studio(k); cafe(k); square(k); viaduct(k); rooms(k); river(k); north(k); country(k); shoreline(k); air();
+  ground(); studio(k); cafe(k); square(k); viaduct(k); rooms(k); river(k); north(k); country(k); shoreline(k); air(); company(k);
 }
 
 // ---------- loose paint: ridged dabs lying on the ground, each a little tilted ----------
@@ -62,7 +63,7 @@ function cafe(k) {
   // the carriage coming down the dark street behind the terrace
   horse(k, -2.3, -40.6, 0); k.at(-2.3, 0, -43.6, 0, () => { const b = [.1, .14, .2]; k.box('plain', 0, .75, 0, 1.45, .75, 1.7, { c: b, ink: .025 }); k.box('plain', 0, 1.5, -.15, 1.4, 1, 1.35, { c: [.16, .24, .3], ink: .025 }); k.box('plain', 0, 2.5, -.1, 1.6, .07, 1.7, { c: b }); k.box('plain', 0, 1.25, 1.05, 1.2, .1, .5, { c: [.4, .2, .1], ink: .015 });
     for (const s of [-1, 1]) { wheel(k, s * .82, .62, -.55, .6); wheel(k, s * .82, .5, .8, .48); k.line([s * .5, .95, .9], [s * .42, 1.1, 3.4], .03, [.5, .3, .15]); k.quad('plain!', [s * .705, 1.7, -.55], [s * .705, 1.7, .25], [s * .705, 2.3, .25], [s * .705, 2.3, -.55], undefined, [1, .7, .25]); k.lathe('plain!', s * .78, .95, [[.05, 1.55], [.09, 1.7], [.05, 1.85]], { n: 6, c: [1.5, 1.2, .5] }); } k.solid(0, 0, 1.8, 2.2); });
-  person(k, -2.3, -42.75, 0, { y: .62, sit: 1, coat: [.12, .14, .22], hat: [.1, .1, .14] });
+  person(k, -2.3, -42.75, 0, { y: .62, sit: 1, coat: [.12, .14, .22], hat: [.1, .1, .14], face: 6, pose: 'reins' });
   // glasses, saucers and carafes on the terrace
   const T = [[-4.9, -15], [-3.2, -14.7], [-2.1, -17], [-4.4, -18], [-2.7, -20], [-4.7, -21.4], [-2.2, -23], [-4, -24.8], [-2.6, -27], [-4.6, -28.6], [.6, -16.4], [.9, -20.6]];
   T.forEach(([x, z], i) => setTable(k, x, (x < -1.2 ? .14 : 0) + .78, z, i));
@@ -170,4 +171,21 @@ function air() {
       void main(){ vec4 t=texture2D(map,vUv); float a=t.a*vA; if(a<.03) discard; gl_FragColor=vec4(mix(vC*pow(t.r*1.25,1.3),fogCol,smoothstep(fogNear,fogFar,vF)*.9),a*.85);
         #include <colorspace_fragment>
       }` })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
+}
+
+// ---------- people with somewhere to go ----------
+function company(k) {
+  walker([[2.6, -11], [4.6, -20], [4.8, -27], [4.7, -32.5], [3.4, -36], [3.4, -42], [1.2, -60]], { coat: [.16, .2, .4], hat: [.12, .13, .2], face: 5 });
+  walker([[.9, -58], [.6, -37], [.5, -27.5], [2.3, -20], [2.5, -9], [3.6, 9]], { coat: [.45, .16, .14], skirt: [.24, .26, .5], face: 17, hat: 'none' }, .4);
+  walker([[-12, 16.5], [-3, 17.5], [10, 18.4], [24, 18.8], [38, 18]], { coat: [.72, .5, .14], legs: [.2, .24, .4], hat: [.95, .78, .3], face: 0 }, .55);
+  walker([[36, 17.4], [16, 16.6], [6, 9.5], [4.5, -4]], { coat: [.2, .36, .34], skirt: [.62, .52, .3], face: 11, hat: 'bonnet', basket: 1 }, .1);
+  walker([[52.4, -20], [53.8, -6], [53, 6], [51.4, 18], [50.4, 30]], { coat: [.12, .16, .34], legs: [.7, .12, .08], hat: 'kepi', face: 2 }, .3);
+  walker([[3.2, -80], [5.2, -91], [8.8, -102.5], [16, -113.4]], { coat: [.2, .3, .5], skirt: [.16, .2, .36], face: 13, hat: 'bonnet' }, .2);
+  walker([[-60, -45.6], [-66.8, -47.4], [-71.6, -53.4], [-74.6, -55.6], [-81, -63], [-82, -76]], { coat: [.12, .14, .22], hat: [.1, .1, .14], face: 4 }, .6);
+  walker([[-60, 6], [-58.4, 24], [-60, 44], [-61, 57]], { coat: [.3, .42, .24], legs: [.25, .24, .3], hat: [.95, .78, .32], face: 7 }, .8);
+  walker([[.8, 60], [10, 68], [21, 77], [36, 83.4]], { coat: [.7, .5, .56], skirt: [.36, .46, .66], face: 16, hat: [.98, .84, .44], basket: 1 }, .35);
+  walker([[17, 98.8], [22.6, 95.8], [31, 93.4]], { coat: [.24, .38, .62], legs: [.32, .3, .32], hat: [.62, .16, .1], face: 6 }, .5);
+  person(k, 12.9, 103.6, 2.2, { coat: [.86, .84, .76], legs: [.2, .27, .45], hat: [.14, .2, .4], face: 1, pose: 'hip' });          // a fisherman looking at the weather
+  person(k, -13.6, 73.6, .7, { coat: [.4, .5, .72], skirt: [.62, .36, .34], face: 14, hat: 'bonnet', basket: 1 });             // picking olives, as in his canvases of that December
+  person(k, -21, 80.8, 1.2, { coat: [.74, .62, .36], skirt: [.3, .38, .5], face: 10, hat: 'scarf' });
 }

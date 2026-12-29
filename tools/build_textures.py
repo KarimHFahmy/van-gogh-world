@@ -8,7 +8,7 @@ Rects/quads are in percent of the painting's width and height.
 import sys, json, os
 import numpy as np, cv2
 from concurrent.futures import ProcessPoolExecutor
-SRC = sys.argv[1]; ONLY = set(sys.argv[2:])
+SRC = sys.argv[1]; ONLY = set(sys.argv[2:])   # also imported by build_faces.py
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets')
 
 P = dict(cafe='011203', church='002887', bedroom='003302', nightcafe='012083', yellow='014389',

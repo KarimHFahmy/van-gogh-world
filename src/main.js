@@ -2,6 +2,7 @@
 import { THREE, U, scene, loading, height, collide, pendingInflate, cardSets, clamp } from './core.js';
 import { setSky, skyTick } from './sky.js';
 import { loadPalettes, DENS } from './flora.js';
+import { crowd } from './people.js';
 import { PLACES, build, painter, sizeEasels } from './places.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -103,6 +104,7 @@ function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, .05); U.time.value += dt;
   if (playing) step(dt); else if (!calm) { cam.rotation.set(.05 + Math.sin(U.time.value * .2) * .02, .16 + Math.sin(U.time.value * .13) * .07, 0); }
   skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
+  crowd(dt, cam, pos, playing);
   if (painter) painter.position.y = height(painter.position.x, painter.position.z) - .04 + Math.abs(Math.sin(U.time.value * 2.4)) * .03;
   gl.render(scene, cam);
   if (playing && raw < .5) { frames++; spent += raw; if (spent > 1.5) { const ms = spent / frames * 1000; frames = spent = 0; if (ms > 27 && ratio > .7) { ratio = Math.max(.7, ratio * .82); resize(); } else if (ms < 13 && ratio < maxRatio) { if (++slow > 4) { slow = 0; ratio = Math.min(maxRatio, ratio * 1.12); resize(); } } else slow = 0; } }
