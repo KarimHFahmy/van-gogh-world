@@ -30,6 +30,7 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 - `src/sound.js` the sound of each place, from public-domain recordings listed in `assets/sound/SOURCES.md`; cut by `tools/build_sounds.py`
 - `src/flora.js` trees, wheat, flowers and crows, stroke by stroke
 - `src/places.js` the fifteen places, their layout and texts
+- `src/letters.js` Vincent's letters and how the world answers them; French from vangoghletters.org, translated afresh
 - `src/main.js` walking, map, guided walk, sound
 - `assets/map.webp` the world photographed from above by `node tools/build_map.cjs`; run it again after moving things
 

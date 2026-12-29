@@ -48,13 +48,17 @@
   <button id="caption" class="off"><img alt=""><span><b></b><small></small></span></button>
   <div id="stick" aria-hidden="true"><i></i></div>
   <div id="coach" aria-live="polite"><p class="walk">Drag to walk</p><p class="look"><i></i>Drag to look around</p><p class="tap">Or tap where you want to go</p></div>
+  <button id="bLetter" class="main" hidden>Read his letter</button>
   <p id="touring" hidden>Guided walk. Touch anywhere to walk on your own.</p>
 </div>
 
-<dialog id="places"><header><h2>Paintings</h2><button data-close>Close</button></header><p class="lead">Choose a painting to step inside it.</p><div id="list"></div></dialog>
+<div id="mood" aria-hidden="true" hidden><i class="red"></i><i class="gold"></i><i class="star"></i><i class="bars"></i></div>
+<section id="letter" aria-label="A letter from Vincent" inert><header><p id="from"></p><button id="lClose">Fold away</button></header><div id="leaf" aria-live="polite"></div><footer><button id="lBack">Back</button><span id="step"></span><button id="lNext" class="main">Read on</button><a id="proof" target="_blank" rel="noopener"></a></footer></section>
+
+<dialog id="places"><header><h2>Paintings</h2><button data-close>Close</button></header><div id="found" hidden><p class="lead"></p><div class="row"></div></div><p class="lead">Choose a painting to step inside it.</p><div id="list"></div></dialog>
 <dialog id="atlas"><header><h2>Map</h2><button data-close>Close</button></header><div class="atlas"><div id="map"><img alt="The painted world seen from above"><i id="you" title="You are here"></i></div>
   <section id="pick" aria-live="polite"><img alt=""><div><h3></h3><p></p><button id="bGo" class="main">Go there</button></div></section></div></dialog>
-<dialog id="painting"><header><h2></h2><button data-close>Close</button></header><img alt=""><div class="facts"><p class="when"></p><p class="text"></p><button id="bStand">Stand where Vincent stood</button></div></dialog>
+<dialog id="painting"><header><h2></h2><button data-close>Close</button></header><img alt=""><div class="facts"><p class="when"></p><p class="text"></p><div class="row"><button id="bRead" class="main">Read his letter</button><button id="bStand">Stand where Vincent stood</button></div></div></dialog>
 
 <script type="module" src="src/main.js"></script>
 </body>

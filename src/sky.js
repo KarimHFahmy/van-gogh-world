@@ -11,20 +11,21 @@ export const SKIES = {
 };
 const S = (k, sfx) => tex(sfx + '_' + k, { mip: sfx === 'zen', data: sfx === 'flow' });
 const slot = k => ({ sky: S(SKIES[k].src ?? k, 'sky'), flow: S(SKIES[k].src ?? k, 'flow'), zen: S(SKIES[k].src ?? k, 'zen'), p: new THREE.Vector4(SKIES[k].ar, SKIES[k].az, SKIES[k].flow, SKIES[k].zk) });
-const su = { skA: { value: null }, flA: { value: null }, zeA: { value: null }, pA: { value: null }, skB: { value: null }, flB: { value: null }, zeB: { value: null }, pB: { value: null }, mixv: { value: 1 }, time: U.time };
+export const surge = { value: 1 };                          // how hard the sky turns
+const su = { surge, skA: { value: null }, flA: { value: null }, zeA: { value: null }, pA: { value: null }, skB: { value: null }, flB: { value: null }, zeB: { value: null }, pB: { value: null }, mixv: { value: 1 }, time: U.time };
 const dome = new THREE.Mesh(new THREE.SphereGeometry(700, 40, 24), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, uniforms: su,
   vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`,
-  fragmentShader: `varying vec3 vD; uniform sampler2D skA,flA,zeA,skB,flB,zeB; uniform vec4 pA,pB; uniform float mixv,time;
+  fragmentShader: `varying vec3 vD; uniform sampler2D skA,flA,zeA,skB,flB,zeB; uniform vec4 pA,pB; uniform float mixv,time,surge;
     #define PI 3.14159265
     vec3 sky(sampler2D sk,sampler2D fl,sampler2D ze,vec4 p,vec3 d){
       float az=atan(d.x,-d.z)-p.y, el=asin(clamp(d.y,-1.,1.)); float u=.5+az/PI; float k=mod(u,2.); float mir=k>1.?-1.:1.; float mu=k>1.?2.-k:k;
       float V=PI*p.x, v=clamp((el+.02)/V,.004,.996); vec2 q=vec2(clamp(mu,.003,.997),v);
-      vec2 f=texture2D(fl,q).rg*2.-1.; f*=vec2(1.,-1./p.x)*p.z;                       // image y runs down
+      vec2 f=texture2D(fl,q).rg*2.-1.; f*=vec2(1.,-1./p.x)*p.z*surge;                 // image y runs down
       float t=time*.055, a=fract(t), b=fract(t+.5), w=abs(a*2.-1.);
       vec2 lo=vec2(.003), hi=vec2(.997);
       vec3 c=mix(texture2D(sk,clamp(q-f*(a-.5),lo,hi)).rgb, texture2D(sk,clamp(q-f*(b-.5)+.0007,lo,hi)).rgb, w);
-      vec2 z=d.xz/(max(d.y,0.)+.3)*p.w; vec2 zf=vec2(-z.y,z.x)*.12;
+      vec2 z=d.xz/(max(d.y,0.)+.3)*p.w; vec2 zf=vec2(-z.y,z.x)*.12*min(surge,2.);
       vec3 cz=mix(texture2D(ze,z-zf*(a-.5)).rgb, texture2D(ze,z-zf*(b-.5)+.37).rgb, w);
       float edge=min(V,1.25); return mix(c,cz,smoothstep(edge*.8,edge*.985,el));
     }

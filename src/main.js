@@ -4,6 +4,7 @@ import { setSky, skyTick, onTrail } from './sky.js';
 import { loadPalettes, DENS } from './flora.js';
 import { crowd } from './people.js';
 import { PLACES, build } from './places.js';
+import { LETTERS, placeLetters, reader, near as letterNear, tapped, mood } from './letters.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const veil = $('veil'), canvas = $('view');
@@ -19,7 +20,7 @@ const pos = new THREE.Vector3(), vel = new THREE.Vector3(); let yaw = 0, pitch =
 const inBox = b => b && pos.x > b[0] && pos.x < b[2] && pos.z > b[1] && pos.z < b[3];
 const ground = () => PLACES.some(p => inBox(p.inside)) ? .06 : (pos.x > -6 && pos.x < -1.2 && pos.z > -31 && pos.z < -13 ? .14 : height(pos.x, pos.z));
 function stand(p) { [pos.x, pos.z, yaw, pitch] = p.at; vel.set(0, 0, 0); goal = null; eye = ground() + 1.65; place(); }
-function place() { cam.position.set(pos.x, eye + Math.sin(bob) * .035, pos.z); cam.rotation.set(pitch, yaw, 0); }
+function place() { cam.position.set(pos.x, eye + Math.sin(bob) * .035, pos.z); cam.rotation.set(pitch, yaw, cam.rotation.z); }
 const spots = {}; for (const p of PLACES) spots[p.id] = p;
 
 let veilTimer; // the painting fills the screen, then dissolves into the place itself
@@ -41,7 +42,7 @@ function zone(now) {
 const keys = {}; let stick = null, look = null, dragging = false;
 const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run' };
 const dialogOpen = () => document.querySelector('dialog[open]');
-addEventListener('keydown', e => { if (!playing || dialogOpen()) return; if (MOVE[e.code]) { if (e.code.startsWith('Arrow')) e.preventDefault(); keys[MOVE[e.code]] = 1; endTour(); if (/^[fblr]$/.test(MOVE[e.code])) { goal = null; learnt('walk'); } } if (e.repeat) return; if (e.code === 'KeyP') openPlaces(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyF' && here) openPainting(here); if (e.code === 'KeyV' && here) visit(here); });
+addEventListener('keydown', e => { if (!playing || dialogOpen() || letter.id) return; if (MOVE[e.code]) { if (e.code.startsWith('Arrow')) e.preventDefault(); keys[MOVE[e.code]] = 1; endTour(); if (/^[fblr]$/.test(MOVE[e.code])) { goal = null; learnt('walk'); } } if (e.repeat) return; if (e.code === 'KeyP') openPlaces(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyF' && here) openPainting(here); if (e.code === 'KeyV' && here) visit(here); });
 addEventListener('keyup', e => { keys[MOVE[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 const turn = (dx, dy, k) => { yaw -= dx * k; pitch = clamp(pitch - dy * k, -1.35, 1.35); };
 let press = null;                                                      // a finger or button that has not moved yet: let go quickly, it is a tap
@@ -49,7 +50,7 @@ const knob = $('stick').firstChild;
 function push(e) { const dx = (e.clientX - stick.x) / 52, dy = (e.clientY - stick.y) / 52, d = Math.hypot(dx, dy), l = Math.max(1, d), s = $('stick').style; if (d < .16) { stick.dx = stick.dy = 0; return; } stick.dx = dx / l; stick.dy = dy / l; s.left = stick.x + 'px'; s.top = stick.y + 'px'; knob.style.transform = `translate(${stick.dx * 40}px,${stick.dy * 40}px)`; goal = null; learnt('walk'); }
 function letGo() { stick = null; $('stick').removeAttribute('style'); knob.style.transform = ''; }
 canvas.addEventListener('pointerdown', e => {
-  if (!playing || e.button > 0) return; press = press || stick || look ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; if (tour) { endTour(); press = null; }
+  if (!playing || letter.id || e.button > 0) return; press = press || stick || look ? null : { id: e.pointerId, x: e.clientX, y: e.clientY }; if (tour) { endTour(); press = null; }
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   if (e.pointerType === 'mouse') { dragging = true; canvas.classList.add('drag'); return; }
   document.body.classList.add('thumbs'); const r = $('stick').getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
@@ -69,7 +70,8 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 // ---------- tap the ground and walk there ----------
 const mark = new THREE.Mesh(new THREE.RingGeometry(.2, .3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, depthWrite: false })), ray = new THREE.Vector3(); mark.visible = false; scene.add(mark);
 function walkTo(px, py) {
-  cam.updateMatrixWorld(); ray.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize(); let x, z, t = .6;
+  cam.updateMatrixWorld(); const note = tapped(px, py, cam); if (note) return letter.open(note);
+  ray.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize(); let x, z, t = .6;
   for (; t < 45; t += .06 + t * .012) { x = cam.position.x + ray.x * t; z = cam.position.z + ray.z * t; if (cam.position.y + ray.y * t < Math.max(height(x, z), -.6)) break; }
   if (t >= 45) { const l = Math.hypot(ray.x, ray.z) || 1; x = pos.x + ray.x / l * 14; z = pos.z + ray.z / l * 14; }      // the sky: walk that way
   goal = { x, z, best: Infinity, still: 0 }; mark.position.set(x, Math.max(height(x, z), -.6) + .09, z); learnt('walk');
@@ -77,6 +79,13 @@ function walkTo(px, py) {
 
 // ---------- the first minute: show how, until it has been done once ----------
 const recall = k => { try { return localStorage.getItem(k); } catch { return null; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const has = id => (recall('letters') ?? '').split(' ').includes(id);
+// ---------- his letters (letters.js) ----------
+let aim = null;
+const letter = reader({ calm, kept: has, keep: id => { if (!has(id)) keep('letters', [recall('letters'), id].filter(Boolean).join(' ')); },
+  onOpen: id => { endTour(); goal = null; letGo(); for (const k in keys) keys[k] = 0; aim = spots[id].at; }, onClose: () => { aim = null; canvas.focus(); } });
+function readAt(p) { for (const d of document.querySelectorAll('dialog[open]')) d.close(); endTour(); if (here === p) letter.open(p.id); else { visit(p); setTimeout(() => letter.open(p.id), 1500); } }
+$('bLetter').onclick = () => letter.open($('bLetter').value); $('bRead').onclick = () => readAt($('painting').place);
 const todo = new Set();
 function teach() { if (recall('taught')) return; todo.add('walk').add('look'); document.body.classList.add('teach'); if (!document.body.classList.contains('thumbs')) $('coach').querySelector('.tap').textContent = 'Click the ground to walk there. Drag to look around.'; $('coach').classList.add('show'); }
 function learnt(k) { if (!todo.delete(k)) return; $('coach').querySelector('.' + k).classList.add('done'); if (k === 'walk') document.body.classList.remove('teach'); if (k === 'walk' && document.body.classList.contains('thumbs') || !todo.size) $('coach').querySelector('.tap').classList.add('done'); if (!todo.size) { keep('taught', 1); setTimeout(() => $('coach').classList.remove('show'), 600); } }
@@ -89,11 +98,13 @@ const MAP = [-128, 78, -150, 118], pct = (v, a, b) => (v - a) / (b - a) * 100 + 
 const PIN = { cafe: [0, -33], nightcafe: [-23, 6], yellow: [6, -2], bedroom: [32, 4], rhone: [58, 8], starry: [10, -104], tarascon: [-5, 35], irises: [20, 37], sunflowers: [45, 52], peach: [24, 73], boats: [30, 99] };      // nudged apart where they crowd
 let chosen = null;
 function choose(p) { chosen = p; const k = $('pick'), at = p ?? here; for (const b of $('map').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === p?.id); k.classList.toggle('chosen', !!p); k.querySelector('h3').textContent = p ? p.title : here ? `You are at ${here.title}` : 'You are between paintings'; k.querySelector('p').textContent = p ? p.year : 'Tap a painting on the map to go there.'; k.querySelector('img').hidden = !at; if (at) k.querySelector('img').src = `assets/easel/m/${at.img}.webp`; }
-function openPlaces() { endTour(); openDialog($('places')); }
+function openPlaces() { endTour();
+  const f = Object.keys(LETTERS).filter(has).sort((a, b) => LETTERS[a].when - LETTERS[b].when), r = $('found').lastChild; $('found').hidden = !f.length; $('found').firstChild.textContent = `Letters you have kept: ${f.length} of ${Object.keys(LETTERS).length}. Read one again:`; r.replaceChildren(...f.map(id => { const b = document.createElement('button'); b.textContent = `${LETTERS[id].short}, ${spots[id].title}`; b.onclick = () => readAt(spots[id]); return b; }));
+  openDialog($('places')); }
 function openMap() { endTour(); const m = $('map'), y = $('you'); m.querySelector('img').src ||= 'assets/map.webp'; for (const b of m.querySelectorAll('button')) b.style.backgroundImage ||= `url(assets/easel/m/${spots[b.value].img}.webp)`; onMap(y, pos.x, pos.z); y.style.rotate = -yaw + 'rad'; choose(null); openDialog($('atlas')); }
 const go = p => { $('places').close(); $('atlas').close(); $('painting').close(); endTour(); visit(p); };
 $('bGo').onclick = () => go(chosen); $('bMap').onclick = openMap;
-function openPainting(p) { endTour(); const d = $('painting'); d.place = p; d.querySelector('h2').textContent = p.title; const i = d.querySelector('img'); i.src = `assets/paintings/${p.img}.jpg`; const big = new Image(); big.onload = () => { if (d.open && d.querySelector('h2').textContent === p.title) i.src = big.src; }; big.src = `assets/large/${p.img}.jpg`; i.alt = `${p.title}, painting by Vincent van Gogh`; d.querySelector('.when').textContent = `${p.year}. ${p.home}.`; d.querySelector('.text').textContent = p.text; openDialog(d); }
+function openPainting(p) { endTour(); const d = $('painting'); d.place = p; $('bRead').hidden = !LETTERS[p.id]; d.querySelector('h2').textContent = p.title; const i = d.querySelector('img'); i.src = `assets/paintings/${p.img}.jpg`; const big = new Image(); big.onload = () => { if (d.open && d.querySelector('h2').textContent === p.title) i.src = big.src; }; big.src = `assets/large/${p.img}.jpg`; i.alt = `${p.title}, painting by Vincent van Gogh`; d.querySelector('.when').textContent = `${p.year}. ${p.home}.`; d.querySelector('.text').textContent = p.text; openDialog(d); }
 for (const p of PLACES) {
   const pin = document.createElement('button'); pin.value = p.id; pin.title = p.title; pin.setAttribute('aria-label', p.title); onMap(pin, ...(PIN[p.id] ?? p.c)); pin.onclick = () => choose(p); pin.ondblclick = () => go(p); $('map').insertBefore(pin, $('you'));
   const b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'); i.loading = 'lazy'; i.alt = ''; i.src = `assets/easel/m/${p.img}.webp`; s.textContent = p.title; b.append(i, s); b.onclick = () => go(p); $('list').append(b);
@@ -125,7 +136,8 @@ $('bSound').onclick = () => { setSound(!wanted()); keep('sound', wanted() ? 'on'
 // ---------- the loop ----------
 const clock = new THREE.Clock(); let slow = 0, frames = 0, spent = 0;
 function step(dt) {
-  if (tour) tourTick(dt); else {
+  if (aim) { const k = 1 - Math.exp(-dt * 1.6), a = aim[2] - yaw; pos.x += (aim[0] - pos.x) * k; pos.z += (aim[1] - pos.z) * k; yaw += Math.atan2(Math.sin(a), Math.cos(a)) * k; pitch += (aim[3] - pitch) * k; vel.set(0, 0, 0); }
+  else if (tour) tourTick(dt); else {
     yaw += ((keys.tl ? 1 : 0) - (keys.tr ? 1 : 0)) * dt * 1.7;
     let f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0) - (stick?.dy ?? 0), s = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + (stick?.dx ?? 0); const l = Math.max(1, Math.hypot(f, s)), sp = keys.run ? 9.5 : stick ? 5.2 : 4.4; f *= sp / l; s *= sp / l;
     const S = Math.sin(yaw), C = Math.cos(yaw), k = 1 - Math.exp(-dt * 9); let tx = -S * f + C * s, tz = -C * f - S * s;
@@ -138,13 +150,14 @@ function step(dt) {
       pos.x = Math.max(pos.x, -176); pos.z = Math.max(pos.z, -182); }
     const v = Math.hypot(vel.x, vel.z); bob += v * dt * 1.9 * (calm ? 0 : 1); if ((walked += v * dt) > (keys.run ? 1.25 : .85)) { walked = 0; if (ringing()) band?.foot(underfoot(), clamp(v / 5, .5, 1.2)); }
   }
+  const n = !letter.id && !tour && letterNear(pos, 6.5), b = $('bLetter'); if (n) b.value = n; b.hidden = !n;
   eye += (ground() + 1.65 - eye) * (1 - Math.exp(-dt * 12)); place(); zone();
 }
 function frame() {
-  const raw = clock.getDelta(), dt = Math.min(raw, .05); U.time.value += dt;
+  const raw = clock.getDelta(), dt = Math.min(raw, .05); U.time.value += dt * mood.pace;
   if (playing) step(dt); else if (!calm) { cam.rotation.set(.05 + Math.sin(U.time.value * .2) * .02, .16 + Math.sin(U.time.value * .13) * .07, 0); }
-  stream(cam.position.x, cam.position.z, +veil.style.opacity); skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
-  crowd(dt, cam, pos, playing); if (ringing()) band?.tick(pos.x, pos.z, PLACES.find(p => inBox(p.inside))?.id, near?.sky);
+  letter.tick(dt, cam); stream(cam.position.x, cam.position.z, +veil.style.opacity); skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
+  crowd(dt, cam, pos, playing); if (ringing()) band?.tick(pos.x, pos.z, PLACES.find(p => inBox(p.inside))?.id, near?.sky, mood.only);
   gl.render(scene, cam);
   if (playing && raw < .5) { frames++; spent += raw; if (spent > 1.5) { const ms = spent / frames * 1000; frames = spent = 0; if (ms > 27 && ratio > .7) { ratio = Math.max(.7, ratio * .82); resize(); } else if (ms < 13 && ratio < maxRatio) { if (++slow > 4) { slow = 0; ratio = Math.min(maxRatio, ratio * 1.12); resize(); } } else slow = 0; } }
 }
@@ -157,8 +170,8 @@ if (touch) document.body.classList.add('thumbs');
 $('help').textContent = touch ? 'Tap where you want to walk, or use the round stick. Drag to look around.' : 'Click the ground to walk there and drag to look around. Or use W A S D, with Shift to hurry.';
 if (touch) DENS.v = .6;
 await loadPalettes(); await Promise.race([document.fonts?.load('40px "Caveat Brush"') ?? 0, new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-build(); textures(gl); stand(spots.cafe);
+build(); placeLetters(spots); textures(gl); stand(spots.cafe);
 for (let a; (a = arrived(pos.x, pos.z, 22)) < 1;) { $('bar').value = a; stream(pos.x, pos.z, true); await new Promise(r => setTimeout(r, 30)); }   // the café first; the rest follows while you walk
 spread(); setSky('rhone', true); skyTick(0, cam); gl.compile(scene, cam); gl.setAnimationLoop(frame);
 $('bar').hidden = true; $('bar').style.display = 'none'; $('start').disabled = false; $('start').textContent = 'Walk in'; $('tour').hidden = false; veil.style.opacity = 0;
-window.world = { walkTo, visit, stand, spots, begin, step, pos, keys, cam, gl, scene, U, look: (y, p) => { yaw = y; pitch = p; }, here: () => here }; // handy in the console
+window.world = { letter, walkTo, visit, stand, spots, begin, step, pos, keys, cam, gl, scene, U, look: (y, p) => { yaw = y; pitch = p; }, here: () => here }; // handy in the console

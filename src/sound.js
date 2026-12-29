@@ -55,11 +55,11 @@ export function orchestra(ac, out, places) {
     near = W;
   }
   return { layers, call, get mix() { return mix; }, files,
-    tick(x, z, inside, sky, t = ac.currentTime) {
+    tick(x, z, inside, sky, only = null, t = ac.currentTime) {      // only: what is left to hear while a letter is read
       listen(x, z, inside, NIGHT.has(sky));
       for (const n in mix) if (mix[n] > .01 && !layers[n]) start(n);
-      for (const n in layers) { const v = mix[n] ?? 0, l = layers[n]; if (Math.abs(v - l.v) > .004) { l.v = v; l.g.gain.setTargetAtTime(v * .55, t, .5); } }
-      for (const p in near) if (near[p] > .12) PLACE[p].on.forEach(([n, a, b, v], i) => { const k = p + i; if (n !== 'billiard') file(n); due[k] ??= t + R(.15, .8) * Math.min(b, 25); if (t >= due[k]) due[k] = call(n, v * near[p], t + .02) ? t + R(a, b) : t + 1; });
+      for (const n in layers) { const v = (mix[n] ?? 0) * (only && !only.includes(n) ? .06 : 1), l = layers[n]; if (Math.abs(v - l.v) > .004) { l.v = v; l.g.gain.setTargetAtTime(v * .55, t, .5); } }
+      for (const p in near) if (near[p] > .12) PLACE[p].on.forEach(([n, a, b, v], i) => { if (only && !only.includes(n)) return; const k = p + i; if (n !== 'billiard') file(n); due[k] ??= t + R(.15, .8) * Math.min(b, 25); if (t >= due[k]) due[k] = call(n, v * near[p], t + .02) ? t + R(a, b) : t + 1; });
     },
     warm() { for (const n of ['stone', 'wood', 'path', 'grass', 'sand']) file(n); },
     foot(on, hard = 1) { call(on, .3 * hard * ({ stone: 1.1, wood: .9 }[on] ?? .75), ac.currentTime, R(-.12, .12), R(.9, 1.1)); } };
