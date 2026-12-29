@@ -256,15 +256,16 @@ function church(k) {
 // ---------- the fields ----------
 function fields(k) {
   F.field(0, -104, -4, 40, 32, 11000, 1.15, { maxDist: 95, pad: .3 }); F.crows(-98, -4, 46);
-  F.field(3, -86, 60, 34, 25, 7500, 1, { maxDist: 90, pad: .3, tint: [1.12, 1.05, .9] }); F.field(1, -58, 34, 26, 40, 4200, .4, { maxDist: 50 }); F.field(1, 0, 60, 34, 34, 4600, .36, { maxDist: 50, inside: (x, z) => Math.hypot(x - 22, z - 48) > 12 && Math.hypot(x + 24, z - 83) > 26 && z > 36 });
+  F.field(3, -86, 60, 34, 25, 7500, 1, { maxDist: 90, pad: .3, inside: (x, z) => x < -74.6 + .5 * Math.sin(z * 2) - 1.2 * Math.abs(z - 57) * .3 || Math.abs(z - 57) > 5.5, tint: [1.12, 1.05, .9] }); F.field(1, -58, 34, 26, 40, 4200, .4, { maxDist: 50 }); F.field(1, 0, 60, 34, 34, 4600, .36, { maxDist: 50, inside: (x, z) => Math.hypot(x - 22, z - 48) > 12 && Math.hypot(x + 24, z - 83) > 26 && z > 36 });
   F.grove(260, () => {
     F.cypress(-97, 41, 17, 2.6, 'cypress', 1100); F.cypress(-93.6, 40, 11.5, 2.1, 'cypress', 700); F.cypress(-112, 80, 13, 2.1); F.cypress(-50, 30, 11, 1.7); F.cypress(-46, 33, 9, 1.5); F.cypress(-112, 40, 12, 2);
     F.bush(-75, 70, 2.8, 'bush', 300); F.bush(-79, 73, 2.2, 'bush', 220); F.bush(-88, 43, 2.2, 'bush', 200); F.bush(-103, 45, 2.6, 'bush', 200); F.bush(-108, 52, 2, 'bush', 160); F.bush(-83, 78, 2, 'bush', 160); });
   F.grove(170, () => { const P = []; for (let i = 0; i < 500 && P.length < 26; i++) { const a = R(0, 6.28), q = Math.sqrt(r()), x = -26 + Math.cos(a) * q * 25, z = 82 + Math.sin(a) * q * 18; if (P.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.4) || z > 98 || Math.hypot(x + 10, z - 68) < 5 || tr(x, z, 2)) continue; P.push([x, z]); F.blobTree(x, z, R(4, 5.4), R(1.7, 2.3), 'olive', { N: 850, trunkC: [.75, .6, .55], core: [.14, .3, .24], bend: 2 }); }
     // the leaning tree from The Sower
     const y = height(-46, 86); K0(k, [[-46, y - .5, 86], [-46.8, y + 2, 85.6], [-48.2, y + 4.2, 85.2], [-48.6, y + 6.4, 85]], [.55, .48, .42, .3]); K0(k, [[-48.3, y + 4.6, 85.2], [-50, y + 6, 86.4], [-51, y + 7.6, 87]], [.2, .12, .05]); K0(k, [[-48.6, y + 6.2, 85], [-47, y + 7.6, 84], [-46.4, y + 9, 83.6]], [.22, .12, .04]); solidCircle(-46, 86, .6); });
-  inflate('cut_sowerman', 1.85, .22, m => { m.position.set(-19, height(-19, 74.6) - .05, 74.6); m.rotation.y = 2.2; }); solidCircle(-19, 74.6, .4);
-  inflate('cut_reaper', 1.85, .22, m => { m.position.set(-73, height(-73, 57) - .05, 57); m.rotation.y = 1.4; }); solidCircle(-73, 57, .4);
+  // the sower on his violet furrows, and the reaper with his scythe, working into the wheat
+  walker([[-52, 72], [-45, 77.5], [-41, 81], [-37.5, 86.5]], { coat: [.13, .21, .47], legs: [.3, .29, .42], hat: [.48, .24, .14], dress: 2, tie: [.8, .74, .62], face: 20, gear: 'sower', pose: 'sow', shoes: [.55, .4, .2] }, .4);
+  person(k, -73, 57, -1.5, { coat: [.95, .74, .2], sleeve: [.24, .42, .6], legs: [.86, .74, .24], hat: 'sunhat', dress: 2, tie: [.3, .45, .6], face: 22, gear: 'scythe', pose: 'mow', slump: .75, shoes: [.6, .45, .2] });
   // Vincent himself, on his way to work with everything he needs on his back
   shadow(walker([[1.4, 36.5], [.7, 42], [-.3, 48], [-1.5, 56]], { coat: [.3, .42, .5], legs: [.13, .19, .38], hat: 'sunhat', dress: 2, tie: [.85, .68, .2], face: 19, gear: 'painter' }, .32));
 }

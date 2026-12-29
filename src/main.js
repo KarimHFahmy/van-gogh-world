@@ -41,7 +41,7 @@ function zone(now) {
 const keys = {}; let stick = null, look = null, dragging = false, locked = false;
 const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr', ShiftLeft: 'run', ShiftRight: 'run' };
 const dialogOpen = () => document.querySelector('dialog[open]');
-addEventListener('keydown', e => { if (!playing || dialogOpen()) return; if (MOVE[e.code]) { if (e.code.startsWith('Arrow')) e.preventDefault(); keys[MOVE[e.code]] = 1; endTour(); } if (e.repeat) return; if (e.code === 'KeyP') openPlaces(); if (e.code === 'KeyF' && here) openPainting(here); if (e.code === 'KeyV' && here) visit(here); });
+addEventListener('keydown', e => { if (!playing || dialogOpen()) return; if (MOVE[e.code]) { if (e.code.startsWith('Arrow')) e.preventDefault(); keys[MOVE[e.code]] = 1; endTour(); } if (e.repeat) return; if (e.code === 'KeyP' || e.code === 'KeyM') openPlaces(); if (e.code === 'KeyF' && here) openPainting(here); if (e.code === 'KeyV' && here) visit(here); });
 addEventListener('keyup', e => { keys[MOVE[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 document.addEventListener('pointerlockchange', () => locked = document.pointerLockElement === canvas);
 const turn = (dx, dy, k) => { yaw -= dx * k; pitch = clamp(pitch - dy * k, -1.35, 1.35); };
@@ -63,9 +63,13 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 // ---------- menus ----------
 function openDialog(d) { document.exitPointerLock?.(); for (const k in keys) keys[k] = 0; d.showModal(); d.scrollTop = 0; }
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
-function openPlaces() { endTour(); openDialog($('places')); }
+// the map is the world itself, seen from above (tools/build_map.cjs)
+const MAP = [-128, 78, -150, 118], pct = (v, a, b) => (v - a) / (b - a) * 100 + '%', onMap = (e, x, z) => { e.style.left = pct(clamp(x, MAP[0] + 3, MAP[1] - 3), MAP[0], MAP[1]); e.style.top = pct(clamp(z, MAP[2] + 3, MAP[3] - 3), MAP[2], MAP[3]); };
+function openPlaces() { endTour(); const m = $('map'), y = $('you'); m.querySelector('img').src ||= 'assets/map.webp'; onMap(y, pos.x, pos.z); y.style.rotate = -yaw + 'rad'; for (const b of m.querySelectorAll('button')) b.toggleAttribute('aria-current', b.value === here?.id); openDialog($('places')); }
 function openPainting(p) { endTour(); const d = $('painting'); d.querySelector('h2').textContent = p.title; const i = d.querySelector('img'); i.src = `assets/paintings/${p.img}.jpg`; const big = new Image(); big.onload = () => { if (d.open && d.querySelector('h2').textContent === p.title) i.src = big.src; }; big.src = `assets/large/${p.img}.jpg`; i.alt = `${p.title}, painting by Vincent van Gogh`; d.querySelector('.when').textContent = `${p.year}. ${p.home}.`; d.querySelector('.text').textContent = p.text; openDialog(d); }
-for (const p of PLACES) { const b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'); i.loading = 'lazy'; i.alt = ''; i.src = `assets/easel/m/${p.img}.webp`; s.textContent = p.title; b.append(i, s); b.onclick = () => { $('places').close(); visit(p); }; $('list').append(b); }
+const PIN = { cafe: [0, -27], yellow: [13, -4], bedroom: [29, 13], rhone: [56, 6], starry: [10, -104], irises: [18, 47], tarascon: [-3, 41], sunflowers: [41, 58] };      // nudged apart where they crowd
+const go = p => { $('places').close(); visit(p); };
+PLACES.forEach((p, n) => { const pin = document.createElement('button'), [x, z] = PIN[p.id] ?? p.c; pin.value = p.id; pin.textContent = n + 1; pin.title = p.title; pin.setAttribute('aria-label', p.title); onMap(pin, x, z); pin.onclick = () => go(p); $('map').insertBefore(pin, $('you')); const b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'); i.loading = 'lazy'; i.alt = ''; i.src = `assets/easel/m/${p.img}.webp`; s.textContent = `${n + 1}. ${p.title}`; b.append(i, s); b.onclick = () => go(p); $('list').append(b); });
 $('bPlaces').onclick = openPlaces; $('bPainting').onclick = () => here && openPainting(here); $('bStand').onclick = () => { endTour(); here && visit(here); };
 
 // ---------- guided walk ----------
@@ -77,15 +81,18 @@ function tourTick(dt) { tour.t = (performance.now() - tour.t0) / 1000; if (tour.
 
 // ---------- sound (sound.js) ----------
 let ac, band, walked = 0;
-const ringing = () => ac?.state === 'running' && $('bSound').getAttribute('aria-pressed') === 'true';
-async function sound() {
-  const on = $('bSound').getAttribute('aria-pressed') !== 'true'; $('bSound').setAttribute('aria-pressed', on); $('bSound').textContent = on ? 'Sound on' : 'Sound off';
+const ringing = () => ac?.state === 'running' && wanted();
+const wanted = () => $('bSound').getAttribute('aria-pressed') === 'true';      // on from the start, unless switched off on an earlier visit
+function setSound(on) { $('bSound').setAttribute('aria-pressed', on); $('bSound').textContent = on ? 'Sound on' : 'Sound off'; }
+try { if (localStorage.getItem('sound') === 'off') setSound(false); } catch {}
+async function sound() {        // browsers only allow this from a click or a key
+  if (!ac && !wanted()) return;
   if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const { orchestra } = await import('./sound.js'); band = orchestra(ac, ac.destination, PLACES); band.warm(); }
-  $('bSound').getAttribute('aria-pressed') === 'true' ? ac.resume() : ac.suspend();
+  wanted() && !document.hidden ? ac.resume() : ac.suspend();
 }
 const underfoot = () => PLACES.some(p => inBox(p.inside)) || ground() === .14 ? 'wood' : pos.x > -7 && pos.x < 7 && pos.z > -62 && pos.z < 4 || Math.hypot(pos.x, pos.z + 2) < 9 ? 'stone' : pos.z > 92 ? 'sand' : onTrail(pos.x, pos.z, 0) || Math.hypot((pos.x - 6) / 27, (pos.z - 6) / 16) < 1 ? 'path' : 'grass';
-document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if ($('bSound').getAttribute('aria-pressed') === 'true') ac.resume(); });
-$('bSound').onclick = sound;
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (wanted()) ac.resume(); });
+$('bSound').onclick = () => { setSound(!wanted()); try { localStorage.setItem('sound', wanted() ? 'on' : 'off'); } catch {} sound(); };
 
 // ---------- the loop ----------
 const clock = new THREE.Clock(); let slow = 0, frames = 0, spent = 0;
@@ -112,9 +119,9 @@ function frame() {
 
 // ---------- start ----------
 const fromHash = () => spots[location.hash.slice(1)];
-function begin(mode) { playing = true; $('intro').classList.add('gone'); $('intro').inert = true; $('hud').hidden = false; const p = fromHash(); if (mode === 'tour') startTour(); else if (p) visit(p); else { yaw = .16; pitch = .05; zone(true); } }
+function begin(mode) { playing = true; sound(); $('intro').classList.add('gone'); $('intro').inert = true; $('hud').hidden = false; const p = fromHash(); if (mode === 'tour') startTour(); else if (p) visit(p); else { yaw = .16; pitch = .05; zone(true); } }
 $('start').onclick = () => begin(); $('tour').onclick = () => begin('tour'); addEventListener('hashchange', () => { const p = fromHash(); if (p && playing) { endTour(); visit(p); } });
-$('help').textContent = touch ? 'Left thumb walks, right thumb looks. Tap a place’s caption to see its painting.' : 'W A S D or arrow keys to walk, Shift to hurry, mouse to look. P lists the places, F shows the painting.';
+$('help').textContent = touch ? 'Left thumb walks, right thumb looks. Tap a place’s caption to see its painting.' : 'W A S D or arrow keys to walk, Shift to hurry, mouse to look. M opens the map, F shows the painting.';
 if (touch) DENS.v = .6;
 await loadPalettes(); await Promise.race([document.fonts?.load('40px "Caveat Brush"') ?? 0, new Promise(r => setTimeout(r, 2500))]).catch(() => {});
 build(); textures(gl); stand(spots.cafe);

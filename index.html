@@ -44,12 +44,12 @@
 </main>
 
 <div id="hud" hidden>
-  <nav><button id="bPlaces">Places</button><button id="bSound" aria-pressed="false">Sound off</button></nav>
+  <nav><button id="bPlaces">Map</button><button id="bSound" aria-pressed="true">Sound on</button></nav>
   <section id="caption" aria-live="polite"><h2></h2><p></p><div class="row"><button id="bPainting">See the painting</button><button id="bStand">Stand where Vincent stood</button></div></section>
   <div id="stick" aria-hidden="true"><i></i></div>
 </div>
 
-<dialog id="places"><header><h2>Places</h2><button data-close>Close</button></header><div id="list"></div></dialog>
+<dialog id="places"><header><h2>Map</h2><button data-close>Close</button></header><div class="atlas"><div id="map"><img alt="The painted world seen from above"><i id="you" title="You are here"></i></div><div id="list"></div></div></dialog>
 <dialog id="painting"><header><h2></h2><button data-close>Close</button></header><img alt=""><div class="facts"><p class="when"></p><p class="text"></p></div></dialog>
 
 <script type="module" src="src/main.js"></script>

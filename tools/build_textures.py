@@ -14,7 +14,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'assets')
 P = dict(cafe='011203', church='002887', bedroom='003302', nightcafe='012083', yellow='014389',
   starry='004106', rhone='006255', crows='001644', boats='004833', cypress='014671', olive='014720',
   sower='003511', irises='001537', sunflowers='005531', sunflowers2='010421', peach='005576',
-  tarascon='006831', roulin='010412', sowerman='005756', reaper='002139')
+  tarascon='006831', roulin='010412')
 _c = {}
 def img(k):
     if k not in _c: _c[k] = cv2.imread(f'{SRC}/full/{P[k]}.jpg')
@@ -182,7 +182,7 @@ def job(a):
         save('zen_'+n, quilt(z, 512, 64, 40))
     elif kind == 'quad': k, q, w, h = QUADS[n]; save(n, rectify(k, q, w, h), 88)
     elif kind == 'cut':
-        if n in ('sowerman', 'reaper', 'sunflowers', 'sunflowers2'):
+        if n in ('sunflowers', 'sunflowers2'):
             m = cv2.imread(f'{SRC}/mask_{P[n]}.png', 0)
             if n.startswith('sunflowers'):  # matte plus colour key against the flat background
                 l = cv2.cvtColor(img(n), cv2.COLOR_BGR2LAB).astype(np.float32); H, W = m.shape
@@ -265,13 +265,13 @@ def palettes():
     json.dump(o, open(f'{OUT}/palettes.json', 'w'), indent=0)
 
 if __name__ == '__main__':
-    J = [('tile', n) for n in TILES]+[('sky', n) for n in SKIES]+[('quad', n) for n in QUADS]+[('cut', n) for n in ('sowerman', 'reaper', 'sunflowers', 'sunflowers2', 'heads', 'iris', 'lamp', 'plain', 'stroke', 'blades')]
+    J = [('tile', n) for n in TILES]+[('sky', n) for n in SKIES]+[('quad', n) for n in QUADS]+[('cut', n) for n in ('sunflowers', 'sunflowers2', 'heads', 'iris', 'lamp', 'plain', 'stroke', 'blades')]
     if ONLY: J = [j for j in J if j[1] in ONLY]
     else:
         palettes()
         for k in P:
             m = img(k); s = 1280/max(m.shape[:2]); cv2.imwrite(f'{OUT}/paintings/{k}.jpg', cv2.resize(m, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
-            if k in ('sower', 'sunflowers2', 'roulin', 'sowerman', 'reaper'): continue   # no place of their own
+            if k in ('sower', 'sunflowers2', 'roulin'): continue   # no place of their own
             s = min(1, 2200/max(m.shape[:2])); cv2.imwrite(f'{OUT}/large/{k}.jpg', cv2.resize(m, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 84])   # shown in the painting dialog
     cv2.setNumThreads(1)
     with ProcessPoolExecutor(4) as e: list(e.map(job, J))

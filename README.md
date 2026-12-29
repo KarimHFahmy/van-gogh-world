@@ -14,7 +14,7 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 |---|---|
 | Walk / hurry | W A S D or arrows / Shift |
 | Look | mouse (click to capture) or Q and E |
-| Places, painting, Vincent's viewpoint | P, F, V |
+| Map and places, painting, Vincent's viewpoint | M, F, V |
 | Phone | left thumb walks, right thumb looks |
 
 ## How it is made
@@ -30,7 +30,8 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 - `src/sound.js` the sound of each place, from public-domain recordings listed in `assets/sound/SOURCES.md`; cut by `tools/build_sounds.py`
 - `src/flora.js` trees, wheat, flowers and crows, stroke by stroke
 - `src/places.js` the fifteen places, their layout and texts
-- `src/main.js` walking, menus, guided walk, sound
+- `src/main.js` walking, map, guided walk, sound
+- `assets/map.webp` the world photographed from above by `node tools/build_map.cjs`; run it again after moving things
 
 ## Sources
 
