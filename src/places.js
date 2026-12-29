@@ -2,6 +2,7 @@
 import { THREE, U, scene, Kit, INK, rng, height, solidBox, solidCircle, inflate, Cards, tex, paint, hex, lerp, WATER_Y } from './core.js';
 import { blob, rect, trail, buildGround, buildWater } from './sky.js';
 import * as F from './flora.js';
+import { details, chimneys } from './details.js';
 const r = rng(5), R = (a, b) => a + (b - a) * r(), pick = a => a[r() * a.length | 0], PI = Math.PI;
 
 // yaw: 0 looks north (-z), PI/2 looks west, -PI/2 east, PI south
@@ -42,7 +43,7 @@ const WIN = 0xffc23a, LIT = [1.25, .95, .42];
 export function build() {
   layGround(); buildGround(); buildWater();
   const k = new Kit();
-  cafe(k); eastSide(k); yellowHouse(k); nightCafe(k); townEdge(k); quay(k); village(k); church(k); fields(k); garden(k); beach(k); easels(k); k.build();
+  cafe(k); eastSide(k); yellowHouse(k); nightCafe(k); townEdge(k); quay(k); village(k); church(k); fields(k); garden(k); beach(k); easels(k); details(k); k.build();
 }
 
 function layGround() {
@@ -59,13 +60,13 @@ function layGround() {
 function lay2(kind) { for (let x = -260; x < 90; x += 8) blob(kind, x, 109 + 4 * Math.sin(x * .05) * .6, 9, 17); }
 
 // ---------- furniture ----------
-function table(k, x, z, y = 0, rad = .42, top = [1.05, 1.02, .9]) { k.lathe('plain', x, z, [[0, y + .78], [rad, y + .78], [rad, y + .74], [0, y + .73]], { n: 12, c: top }); k.lathe('plain', x, z, [[.05, y + .74], [.035, y + .3], [.22, y]], { n: 6, c: INK }); solidCircle(x, z, rad * .8); }
+export function table(k, x, z, y = 0, rad = .42, top = [1.05, 1.02, .9]) { k.lathe('plain', x, z, [[0, y + .78], [rad, y + .78], [rad, y + .74], [0, y + .73]], { n: 12, c: top }); k.lathe('plain', x, z, [[.05, y + .74], [.035, y + .3], [.22, y]], { n: 6, c: INK }); solidCircle(x, z, rad * .8); }
 export function chair(k, x, z, ry, y = 0, wood = [1, .72, .25], seat = 'rush', s = 1) {
   k.at(x, y, z, ry, () => { const L = (a, b, w = .026) => k.line(a.map(v => v * s), b.map(v => v * s), w * s * 1.15, wood, 'wood');
     for (const [a, b] of [[-.2, .2], [.2, .2]]) L([a, 0, b], [a, .46, b]); for (const a of [-.2, .2]) L([a, 0, -.2], [a * 1.05, .98, -.27]);
     k.box(seat, 0, .43 * s, 0, .46 * s, .05 * s, .46 * s, { s: .8, c: seat === 'rush' ? undefined : wood }); for (const h of [.62, .76, .9]) L([-.21, h, -.24], [.21, h, -.24], .03); for (const h of [.16, .28]) { L([-.2, h, .2], [.2, h, .2], .018); L([-.2, h, -.2], [-.2, h, .2], .018); L([.2, h, -.2], [.2, h, .2], .018); } });
 }
-function person(k, x, z, ry, { y = height(x, z), coat = [.16, .2, .4], legs = [.12, .13, .25], skirt, hat, skin = [.95, .68, .42], sit = 0, slump = 0 } = {}) {
+export function person(k, x, z, ry, { y = height(x, z), coat = [.16, .2, .4], legs = [.12, .13, .25], skirt, hat, skin = [.95, .68, .42], sit = 0, slump = 0 } = {}) {
   if (!sit) solidCircle(x, z, .3);
   k.at(x, y - (sit ? .36 : 0), z, ry, () => {
     if (skirt) k.lathe('plain', 0, 0, [[.34, .02], [.3, .4], [.17, .95]], { n: 9, c: skirt });
@@ -75,10 +76,17 @@ function person(k, x, z, ry, { y = height(x, z), coat = [.16, .2, .4], legs = [.
     for (const a of [-1, 1]) k.tube('plain', [[a * .2, 1.4, f], [a * .28, 1.16, f + .05], [a * .16, 1.02, f + .3]], [.075, .065, .045], { n: 5, c: coat });
     const hy = 1.64 - slump * .22, hz = f * 1.5; k.ball('plain', 0, hy, hz, .115, { sy: 1.15, c: skin });
     k.ball('plain', 0, hy + .045, hz - .03, .122, { sy: .95, c: hat === 'none' ? [.5, .3, .1] : [.14, .1, .1] });
+    const D = [.09, .05, .04], w = Math.sin(x * 12.9 + z * 7.3), low = c => c.map(v => v * .55), F0 = hz + .108;      // a face in a few strokes
+    for (const a of [-1, 1]) { k.ball('plain', a * .042, hy + .012, F0 - .006, .013, { n: 5, c: D }); k.line([a * .02, hy + .045, F0], [a * .066, hy + .04, F0 - .018], .007, D); k.ball('plain', a * .112, hy, hz, .026, { n: 5, c: low(skin) });
+      k.ball('plain', a * .155, 1.01, f + .33, .045, { n: 6, c: skin }); if (!skirt) k.tube('plain', sit ? [[a * .1, .4, .44], [a * .1, .37, .62]] : [[a * .1, .05, a * .14 - .06], [a * .1, .04, a * .14 + .17]], [.065, .045], { n: 6, c: [.12, .08, .07] }); }
+    k.tube('plain', [[0, hy + .025, F0 - .005], [0, hy - .025, F0 + .024]], [.012, .019], { n: 5, c: skin.map(v => v * .92) }); k.line([-.032, hy - .062, F0 - .004], [.032, hy - .062, F0 - .004], .009, [.5, .14, .1]);
+    if (!skirt && w > -.2) { k.tube('plain', [[-.055, hy - .05, F0 - .004], [0, hy - .038, F0 + .012], [.055, hy - .05, F0 - .004]], [.008, .017, .008], { n: 5, c: w > .5 ? [.5, .24, .07] : D }); if (w > .5) k.ball('plain', 0, hy - .1, F0 - .045, .058, { n: 7, c: [.5, .24, .07] }); }
+    if (skirt) k.ball('plain', 0, hy + .06, hz - .13, .065, { n: 7, c: [.16, .1, .08] }); k.line([-.09, 1.46, f + .1], [0, 1.33, f + .19], .018, [.95, .92, .82]); k.line([.09, 1.46, f + .1], [0, 1.33, f + .19], .018, [.95, .92, .82]); if (!skirt) for (const q of [1.24, 1.15]) k.ball('plain', 0, q, f * .7 + .205, .013, { n: 5, c: [.85, .7, .35] }); else k.lathe('plain', 0, 0, [[.185, .93], [.19, 1]], { n: 9, c: low(skirt) });
+    if (hat && hat !== 'none') k.lathe('plain', 0, hz, [[.128, hy + .085], [.125, hy + .13]], { n: 9, c: low(hat) });
     if (hat && hat !== 'none') k.lathe('plain', 0, hz, [[.25, hy + .05], [.13, hy + .08], [.12, hy + .2], [0, hy + .22]], { n: 9, c: hat }); });
 }
 function lampGlow(set, x, y, z, s) { set.add([x, y, z], [s, 0, 0], [0, s, 0], [0, 0, 1, 1], [1.25, 1.2, 1], -9); }
-function windowAt(k, m, x, y, z, w, h, ry, { c, shut } = {}) { k.at(x, y, z, ry, () => { k.quad(m, [-w / 2, 0, .04], [w / 2, 0, .04], [w / 2, h, .04], [-w / 2, h, .04], [0, 0, 1, 1], c); k.loop([[-w / 2, 0, .05], [w / 2, 0, .05], [w / 2, h, .05], [-w / 2, h, .05]], .035); if (m === 'plain!') { k.line([0, 0, .06], [0, h, .06], .025); k.line([-w / 2, h * .5, .06], [w / 2, h * .5, .06], .025); }
+function windowAt(k, m, x, y, z, w, h, ry, { c, shut } = {}) { k.at(x, y, z, ry, () => { k.quad(m, [-w / 2, 0, .04], [w / 2, 0, .04], [w / 2, h, .04], [-w / 2, h, .04], [0, 0, 1, 1], c); k.box('plain', 0, -.13, .09, w + .24, .09, .2, { c: [.42, .42, .5] }); k.loop([[-w / 2, 0, .05], [w / 2, 0, .05], [w / 2, h, .05], [-w / 2, h, .05]], .035); if (m === 'plain!') { k.line([0, 0, .06], [0, h, .06], .025); k.line([-w / 2, h * .5, .06], [w / 2, h * .5, .06], .025); }
   if (shut) for (const a of [-1, 1]) { const X = a * (w * .5 + w * .27); k.quad(shut, [X - w * .25, -.05, .06], [X + w * .25, -.05, .06], [X + w * .25, h + .05, .06], [X - w * .25, h + .05, .06], a < 0 ? [0, 0, 1, 1] : [1, 0, 0, 1]); } }); }
 function gable(k, x, z, w, d, y, h, m, { ry = 0, wall, over = .35, c, s = 2.4 } = {}) { // ridge along local z
   k.at(x, y, z, ry, () => { const a = w / 2 + over, b = d / 2 + over, e = -over * h / (w / 2);
@@ -88,10 +96,14 @@ function gable(k, x, z, w, d, y, h, m, { ry = 0, wall, over = .35, c, s = 2.4 } 
 }
 function darkHouse(k, x, z, w, d, h, { m = 'night', c = [1.7, 1.75, 2.1], face = [], lit = .4, roof = 'slate', rc = [.4, .5, .85], rh = 2.5, ry = 0 } = {}) {
   k.at(x, height(x, z) - .4, z, ry, () => { k.box(m, 0, 0, 0, w, h + .4, d, { c, ink: .05, s: 5 }); k.solid(0, 0, w, d); gable(k, 0, 0, w, d, h + .4, rh, roof, { wall: m, c: rc });
+    const cx = w * .22, cz = -d * .24; k.box(m, cx, h + .4 + rh * .3, cz, .62, rh * .7 + .7, .62, { c, ink: .035 }); k.box('plain', cx, h + 1.1 + rh, cz, .76, .12, .76, { c: [.3, .3, .42] }); k.lathe('plain', cx, cz, [[.13, h + 1.2 + rh], [.1, h + 1.55 + rh]], { n: 7, c: [.6, .3, .2] });
+    if (Math.sin(x * 3.1 + z * 1.7) > .1) chimneys.push([x + cx * Math.cos(ry) + cz * Math.sin(ry), height(x, z) + h + 1.2 + rh, z - cx * Math.sin(ry) + cz * Math.cos(ry), 0]);
+    { const f = face[0], side = f === 'e' || f === 'w', L = side ? d : w, n = Math.max(1, Math.floor(L / 2.6)), t = n % 2 ? L / n / 2 : 0, [px, pz, yaw] = f === 'e' ? [w / 2, -t, PI / 2] : f === 'w' ? [-w / 2, t, -PI / 2] : f === 's' ? [t, d / 2, 0] : [-t, -d / 2, PI];
+      if (f) k.at(px, .4, pz, yaw, () => { k.quad('wood', [-.5, 0, .07], [.5, 0, .07], [.5, 2.15, .07], [-.5, 2.15, .07], [0, 0, .6, 1], [.35, .5, .75]); k.loop([[-.5, 0, .08], [.5, 0, .08], [.5, 2.15, .08], [-.5, 2.15, .08]], .045); k.ball('plain', .36, 1.02, .12, .04, { n: 5, c: [.9, .7, .25] }); k.box('stone', 0, -.12, .3, 1.3, .16, .55, { c: [.6, .68, .95] }); for (const q of [-.25, .25]) k.line([q, .15, .085], [q, 1.95, .085], .012); }); }
     for (const f of face) { const side = f === 'e' || f === 'w', L = side ? d : w, n = Math.max(1, Math.floor(L / 2.6)); for (let fl = 0; fl < Math.floor(h / 2.9); fl++) for (let i = 0; i < n; i++) { const t = (i + .5) / n * L - L / 2, on = r() < lit, y = 1.4 + fl * 2.9; const [px, pz, yaw] = f === 'e' ? [w / 2, -t, PI / 2] : f === 'w' ? [-w / 2, t, -PI / 2] : f === 's' ? [t, d / 2, 0] : [-t, -d / 2, PI]; windowAt(k, 'plain' + (on ? '!' : ''), px, y, pz, .85, 1.35, yaw, { c: on ? pick([[1.3, .75, .15], [1.3, 1, .3], [1.25, .6, .15]]) : [.12, .16, .3] }); } } });
 }
 export function sign(text, w, h, fg = '#f6d365', bg = '#1b3a2a') { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 512, c.height); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * .66; x.font = `${s}px Caveat Brush, Georgia, serif`; s *= Math.min(1, 470 / x.measureText(text).width); x.font = `${s}px Caveat Brush, Georgia, serif`; x.fillText(text, 256, c.height * .54); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); }
-function put(o, x, y, z, ry = 0) { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; }
+export function put(o, x, y, z, ry = 0) { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; }
 
 // ---------- Café Terrace at Night ----------
 function cafe(k) {

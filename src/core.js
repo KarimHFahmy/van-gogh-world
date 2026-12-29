@@ -59,15 +59,23 @@ export function collide(p, rad = .32) {
 }
 
 // ---------- painted surface material ----------
+// Thick paint: strokes catch a raking light from the upper left, and bristle marks show up close.
+export const RELIEF = `
+float lumi(vec3 c){ return sqrt(dot(c,vec3(.3,.55,.15))+.002); }
+float ridge(sampler2D t,vec2 uv,float k){ vec2 e=1.6/vec2(textureSize(t,0)); return clamp(1.+k*(lumi(texture2D(t,uv+vec2(e.x,-e.y)).rgb)-lumi(texture2D(t,uv+vec2(-e.x,e.y)).rgb)),.62,1.45); }
+float bristle(sampler2D t,vec2 q){ return clamp(.45+.82*texture2D(t,q*.9).r,.7,1.22); }
+`;
 // Unlit like a canvas; only a hint of form shading, taken from the facet facing the viewer.
 export function paint(name, { ext = 'jpg', cut = 0, glow = 0, dir } = {}) {
   const m = new THREE.MeshBasicMaterial({ map: tex(name, { ext, dir }), vertexColors: true, side: THREE.DoubleSide, alphaTest: cut });
   m.onBeforeCompile = s => {
+    s.uniforms.grain = { value: tex('plain') };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D grain;' + RELIEF)
       .replace('#include <opaque_fragment>', `${glow ? '' : `vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp)));
-        outgoingLight*=.84+.2*dot(fn,normalize(vec3(-.45,.8,.5)));`}\n#include <opaque_fragment>`);
+        outgoingLight*=.84+.2*dot(fn,normalize(vec3(-.45,.8,.5)));
+        float far=length(vWp-cameraPosition); if(far<26.){ float nr=1.-smoothstep(9.,26.,far); outgoingLight*=ridge(map,vMapUv,.75*nr)*mix(1.,bristle(grain,abs(fn.y)>.7?vWp.xz:vec2(vWp.x+vWp.z,vWp.y).yx),1.-smoothstep(2.,11.,far)); }`}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'paint' + glow;
   return m;

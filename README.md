@@ -19,9 +19,11 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 
 ## How it is made
 
+- `tools/sharpen.py` doubles the scans' resolution with Real-ESRGAN, blended with the original so his colour and grain stay. It feeds the world's surfaces only: the pictures shown as paintings are the untouched scans.
 - `tools/build_textures.py` cuts patches from scans of the paintings and grows them into seamless tiles by image quilting, straightens facades and pictures, cuts out figures, and reads the direction of the brushstrokes in each sky.
 - `src/core.js` terrain, collisions, the geometry kit, instanced brushstrokes, and figures inflated from cutouts
 - `src/sky.js` painted skies that flow along their own strokes, ground, water
+- `src/details.js` the small things: tableware, the carriage, the train, nets, smoke, petals, loose dabs of paint
 - `src/flora.js` trees, wheat, flowers and crows, stroke by stroke
 - `src/places.js` the fifteen places, their layout and texts
 - `src/main.js` walking, menus, guided walk, sound

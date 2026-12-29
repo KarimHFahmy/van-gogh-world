@@ -1,7 +1,8 @@
 """Turns scans of Van Gogh paintings into the textures the world is built from.
 
 usage: python tools/build_textures.py SRC_DIR [names...]
-SRC_DIR holds full/<id>.jpg (scans) and mask_<id>.png (figure mattes).
+SRC_DIR holds full/<id>.jpg (scans), full2/<id>.jpg (the same at twice the size,
+made by sharpen.py) and mask_<id>.png (figure mattes).
 Rects/quads are in percent of the painting's width and height.
 """
 import sys, json, os
@@ -18,8 +19,11 @@ _c = {}
 def img(k):
     if k not in _c: _c[k] = cv2.imread(f'{SRC}/full/{P[k]}.jpg')
     return _c[k]
-def crop(k, r):
-    m = img(k); h, w = m.shape[:2]
+def img2(k):
+    if (k, 2) not in _c: _c[k, 2] = cv2.imread(f'{SRC}/full2/{P[k]}.jpg')
+    return _c[k, 2]
+def crop(k, r, hi=False):
+    m = (img2 if hi else img)(k); h, w = m.shape[:2]
     return m[int(r[1]*h/100):int(r[3]*h/100), int(r[0]*w/100):int(r[2]*w/100)].copy()
 
 def quilt(src, out=512, step=64, ov=30, seed=1, k=1.0):
@@ -30,14 +34,15 @@ def quilt(src, out=512, step=64, ov=30, seed=1, k=1.0):
     # even out large-scale brightness so the repeat does not show
     f = src.astype(np.float32); low = cv2.GaussianBlur(f, (0, 0), B*.8); f = np.clip(f-(low-f.mean((0, 1)))*.55, 0, 255)
     acc = np.zeros((out, out, 3), np.float32); have = np.zeros((out, out), bool); n = out//step
+    z = 2 if out > 512 else 1; small = f[::z, ::z] if z == 1 else cv2.resize(f, (f.shape[1]//2, f.shape[0]//2), interpolation=cv2.INTER_AREA)   # big tiles: search at half size
     for j in range(n):
         for i in range(n):
             ys = (np.arange(B)+j*step) % out; xs = (np.arange(B)+i*step) % out; ix = np.ix_(ys, xs)
             old, m = acc[ix], have[ix]
             if m.any():
-                e = cv2.matchTemplate(f, old, cv2.TM_SQDIFF, mask=np.repeat(m[..., None], 3, 2).astype(np.float32))
+                e = cv2.matchTemplate(small, old[::z, ::z], cv2.TM_SQDIFF, mask=np.repeat(m[::z, ::z, None], 3, 2).astype(np.float32))
                 e = np.nan_to_num(e, nan=1e12); t = np.partition(e.ravel(), min(12, e.size-1))[min(12, e.size-1)]
-                c = np.argwhere(e <= max(t, e.min()*1.05)); y, x = c[rng.integers(len(c))]
+                c = np.argwhere(e <= max(t, e.min()*1.05)); y, x = c[rng.integers(len(c))]*z
             else: y, x = rng.integers(f.shape[0]-B+1), rng.integers(f.shape[1]-B+1)
             new = f[y:y+B, x:x+B]; d = ((new-old)**2).sum(2); keep = np.zeros((B, B), bool)
             def cut(E):  # min-error path down a B x ov strip -> column per row
@@ -58,10 +63,11 @@ def quilt(src, out=512, step=64, ov=30, seed=1, k=1.0):
     return np.clip(acc, 0, 255).astype(np.uint8)
 
 def rectify(k, quad, w, h):
-    m = img(k); H, W = m.shape[:2]
+    m = img2(k); w, h = int(w*1.7), int(h*1.7); H, W = m.shape[:2]
     q = np.float32([[x*W/100, y*H/100] for x, y in quad])
     M = cv2.getPerspectiveTransform(q, np.float32([[0, 0], [w, 0], [w, h], [0, h]]))
-    return cv2.warpPerspective(m, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    o = cv2.warpPerspective(m, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    return cv2.bilateralFilter(o, 9, 38, 5) if k == 'yellow' else o   # calm the canvas weave, which this scan exaggerates
 def save(name, im, q=86):
     if im.ndim == 3 and im.shape[2] == 4: cv2.imwrite(f'{OUT}/tex/{name}.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 88])
     else: cv2.imwrite(f'{OUT}/tex/{name}.jpg', im, [cv2.IMWRITE_JPEG_QUALITY, q])
@@ -87,6 +93,8 @@ TILES = dict(
   bloomground=('peach', (3, 72, 40, 95), 1), irisleaf=('irises', (2, 48, 36, 68), 1), irissoil=('irises', (2, 86, 45, 98), 1),
   bark=('sower', (62, 50, 74, 75), 1), trunk=('olive', (22.5, 70, 27.5, 79), 1),
 )
+# seen from arm's length: twice the resolution
+FINE = set('cobble awning cafewall sand path track wheat soil irissoil beach meadow bloomground floor bluewall wood blanket linen rush redwall greenceil cafefloor wainscot felt lilac stone stone2 ywall roof slate bark trunk bluehill'.split())
 # painted skies: pano = the sky as it hangs on the canvas, tile = same brushwork for the zenith
 SKIES = dict(
   starry=('starry', (24, 0.4, 99.6, 53)), rhone=('rhone', (0.5, 0.5, 99.5, 29)), crows=('crows', (0.8, 2, 99.3, 36)),
@@ -129,7 +137,7 @@ QUADS = dict(  # name: (painting, TL TR BR BL, w, h)
 )
 
 def matte(k, a, rect=None, H=640):
-    m = img(k); h, w = m.shape[:2]; a = np.clip((a.astype(np.float32)/255-.35)/.4, 0, 1)
+    m = img2(k); h, w = m.shape[:2]; a = cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC); a = np.clip((a.astype(np.float32)/255-.35)/.4, 0, 1)
     n, lab, st, _ = cv2.connectedComponentsWithStats((a > .5).astype(np.uint8))
     big = 1+st[1:, 4].argmax(); keep = cv2.dilate((lab == big).astype(np.uint8), np.ones((5, 5))); a = a*keep
     ys, xs = np.where(a > .5); y0, y1, x0, x1 = ys.min(), ys.max()+1, xs.min(), xs.max()+1
@@ -158,12 +166,14 @@ SWIRL = dict(starry=[(.32, .5, .32, 1), (.58, .88, .2, 1), (.9, .16, .22, -1), (
 def job(a):
     kind, n = a
     if kind == 'tile':
-        k, r, s = TILES[n]; save(n, quilt(crop(k, r), k=s))
+        k, r, s = TILES[n]
+        if n in FINE: save(n, quilt(crop(k, r, True), 1024, 128, 60, k=s), 80)
+        else: save(n, quilt(crop(k, r), k=s))
     elif kind == 'sky':
-        k, r = SKIES[n]; c = crop(k, r)
+        k, r = SKIES[n]; c = crop(k, r); big = crop(k, r, True)
         if n == 'beach': p = quilt(c, 1024, 128, 60, k=1.3)[:512]; p = cv2.resize(p, (1024, 512))
-        else: p = cv2.resize(c, (1664, round(1664*c.shape[0]/c.shape[1])), interpolation=cv2.INTER_AREA)
-        save('sky_'+n, p, 88); save('flow_'+n, flowmap(p, SWIRL[n]).astype(np.uint8), 90)
+        else: p = cv2.resize(big, (2560, round(2560*c.shape[0]/c.shape[1])), interpolation=cv2.INTER_AREA)
+        save('sky_'+n, p, 82); save('flow_'+n, flowmap(p, SWIRL[n]).astype(np.uint8), 90)
         z = c
         if n == 'starry': z = crop('starry', (1, 1, 12, 40))
         if n == 'olive': z = crop('olive', (2, 1, 46, 15))
@@ -179,7 +189,7 @@ def job(a):
                 bg = np.median(l[int(H*.02):int(H*.5), :int(W*.05)].reshape(-1, 3), 0)
                 key = np.linalg.norm((l-bg)*[.6, 1, 1], axis=2); key = cv2.GaussianBlur(np.clip((key-14)/16, 0, 1), (0, 0), 2)
                 key[int(H*.785):] = 0; key[int(H*.62):int(H*.785), :int(W*.12)] = 0; m = np.maximum(m, (key*255).astype(np.uint8))
-            save('cut_'+n, matte(n, m, H=760 if n == 'roulin' else 640))
+            save('cut_'+n, matte(n, m, H=1200 if n == 'roulin' else 1000))
         elif n == 'heads':
             m = img('sunflowers2'); o = np.zeros((256, 512, 4), np.uint8)
             for i, (cx, cy, r) in enumerate([(69.5, 11.5, 12.5), (81.5, 34.5, 12)]):
@@ -261,5 +271,7 @@ if __name__ == '__main__':
         palettes()
         for k in P:
             m = img(k); s = 1280/max(m.shape[:2]); cv2.imwrite(f'{OUT}/paintings/{k}.jpg', cv2.resize(m, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
+            if k in ('sower', 'sunflowers2', 'roulin', 'sowerman', 'reaper'): continue   # no place of their own
+            s = min(1, 2200/max(m.shape[:2])); cv2.imwrite(f'{OUT}/large/{k}.jpg', cv2.resize(m, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 84])   # shown in the painting dialog
     cv2.setNumThreads(1)
     with ProcessPoolExecutor(4) as e: list(e.map(job, J))

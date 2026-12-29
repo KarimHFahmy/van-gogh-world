@@ -1,5 +1,5 @@
 // The painted skies, wrapped round the world and set moving along their own brushstrokes; the water; the ground.
-import { THREE, U, tex, scene, height, WATER_Y, shore, sstep } from './core.js';
+import { THREE, U, tex, scene, height, WATER_Y, shore, sstep, RELIEF } from './core.js';
 
 // ar = height/width of the painted sky; az = compass bearing (radians, 0 = north, + = east) of its centre
 export const SKIES = {
@@ -62,15 +62,16 @@ export function buildGround() {
   const N = 210, g = new THREE.PlaneGeometry(G.w, G.w, N, N); g.rotateX(-Math.PI / 2); g.translate(G.x0 + G.w / 2, 0, G.z0 + G.w / 2);
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i))); g.computeVertexNormals();
   const maps = cvs.map(c => { const t = new THREE.CanvasTexture(c.canvas); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; });
-  const u = { ...U, base: { value: tex('meadow') } }; KIND.forEach((k, i) => u['t' + i] = { value: tex(k) }); maps.forEach((m, i) => u['m' + i] = { value: m });
+  const u = { ...U, base: { value: tex('meadow') }, grain: { value: tex('plain') } }; KIND.forEach((k, i) => u['t' + i] = { value: tex(k) }); maps.forEach((m, i) => u['m' + i] = { value: m });
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u,
     vertexShader: `varying vec3 vP,vN; varying float vF; void main(){ vP=position; vN=normal; vec4 mv=viewMatrix*vec4(position,1.); vF=-mv.z; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `varying vec3 vP,vN; varying float vF; uniform vec3 fogCol; uniform float fogNear,fogFar; uniform sampler2D base,m0,m1,m2,${KIND.map((_, i) => 't' + i).join(',')};
-      vec3 acc; float left;
-      void put(sampler2D t,float w,float s){ if(w>.02){ vec3 c=texture2D(t,vP.xz/s).rgb; float l=dot(c,vec3(.4)); float a=smoothstep(.36,.62,w+(l-.3)*.35*(1.-w)); acc=mix(acc,c,a); } }
+    fragmentShader: `varying vec3 vP,vN; varying float vF; uniform vec3 fogCol; uniform float fogNear,fogFar; uniform sampler2D grain,base,m0,m1,m2,${KIND.map((_, i) => 't' + i).join(',')};
+      ${RELIEF} vec3 acc; float left;
+      void put(sampler2D t,float w,float s){ if(w>.02){ vec3 c=texture2D(t,vP.xz/s).rgb; if(vF<24.) c*=ridge(t,vP.xz/s,1.3*(1.-smoothstep(8.,24.,vF))); float l=dot(c,vec3(.4)); float a=smoothstep(.36,.62,w+(l-.3)*.35*(1.-w)); acc=mix(acc,c,a); } }
       void main(){ vec2 q=(vP.xz-vec2(${G.x0.toFixed(1)},${G.z0.toFixed(1)}))/${G.w.toFixed(1)};
         vec3 a=texture2D(m0,q).rgb,b=texture2D(m1,q).rgb,c=texture2D(m2,q).rgb; acc=texture2D(base,vP.xz/5.5).rgb;
         put(t7,c.g,9.); put(t6,c.r,6.); put(t8,c.b,5.); put(t3,b.r,4.5); put(t4,b.g,6.); put(t5,b.b,4.); put(t1,a.g,7.); put(t2,a.b,4.); put(t0,a.r,4.2);
+        if(vF<11.) acc*=mix(1.,bristle(grain,vP.xz),1.-smoothstep(2.,11.,vF));
         float n=sin(vP.x*.11+sin(vP.z*.07)*2.)*sin(vP.z*.13+1.); vec3 N=normalize(vN);
         acc*=(.96+.1*n)*(.62+.42*clamp(dot(N,normalize(vec3(-.4,.8,.35)))*1.15,0.,1.));
         gl_FragColor=vec4(mix(acc,fogCol,smoothstep(fogNear,fogFar,vF)*.88),1.);

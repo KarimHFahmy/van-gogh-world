@@ -30,9 +30,9 @@ export function cypress(x, z, H, rad, pal = 'cypress', N = 620) {
 export function blobTree(x, z, H, rad, pal, { trunk = 'trunk', N = 620, blobs = 7, core = [.2, .36, .26], trunkC, squash = .85, bend = 1, dy = 0 } = {}) {
   const y = height(x, z) - .1 + dy, th = H - rad * .9, seed = R(0, 6.28); solidCircle(x, z, .32);
   const lean = [Math.cos(seed) * .5 * bend, Math.sin(seed) * .5 * bend], top = [x + lean[0], y + th * .75, z + lean[1]];
-  K.tube(trunk, [[x, y - .3, z], [x + lean[0] * .1, y + th * .25, z - lean[1] * .5], [x + lean[0] * 1.3, y + th * .5, z + lean[1] * .2], top], [H * .075, H * .052, H * .045, H * .034], { c: trunkC, n: 7 });
+  K.tube(trunk, [[x, y - .3, z], [x + lean[0] * .1, y + th * .25, z - lean[1] * .5], [x + lean[0] * 1.3, y + th * .5, z + lean[1] * .2], top], [H * .075, H * .052, H * .045, H * .034], { c: trunkC, n: 7, s: 3.4 });
   const B = []; for (let i = 0; i < blobs; i++) { const a = seed + i / blobs * 6.283 * 1.0, q = i ? rad * R(.42, .68) : 0; const b = [x + lean[0] + Math.cos(a) * q, y + th + (i ? R(-.2, .42) : .62) * rad, z + lean[1] + Math.sin(a) * q, rad * R(.45, .62)]; B.push(b);
-    if (i) K.tube(trunk, [[top[0], top[1] - .15, top[2]], [lerp(top[0], b[0], .5), lerp(top[1], b[1], .35), lerp(top[2], b[2], .5)], [b[0], b[1], b[2]]], [H * .03, H * .022, H * .012], { c: trunkC, n: 5 });
+    if (i) K.tube(trunk, [[top[0], top[1] - .15, top[2]], [lerp(top[0], b[0], .5), lerp(top[1], b[1], .35), lerp(top[2], b[2], .5)], [b[0], b[1], b[2]]], [H * .03, H * .022, H * .012], { c: trunkC, n: 5, s: 2.6 });
     if (core) K.ball('plain', b[0], b[1], b[2], b[3] * .8, { sy: squash, c: core }); }
   for (let i = 0; i < N * DENS.v; i++) { const b = B[i % B.length], a = R(0, 6.283), e = Math.asin(R(-.75, 1)), n = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)], q = b[3] * R(.84, 1.16);
     const tw = Math.sin(a * 2 + e * 3 + seed); stroke([b[0] + n[0] * q, b[1] + n[1] * q * squash, b[2] + n[2] * q], [-n[2] + tw * .5, .8 * Math.cos(e) * tw, n[0] + tw * .4], n, R(.4, .8) * rad * .46, R(.16, .28) * rad * .36, shade(pick(PAL[pal]), .78 + .42 * clamp(n[1] * .7 + .5)), .4); }
@@ -41,7 +41,7 @@ export function blossom(x, z, H, pal = 'peach', N = 420) {
   const y = height(x, z) - .1; solidCircle(x, z, .25);
   const tc = [.62, .6, .8], tips = [];
   const limb = (p, d, len, rad, lvl) => { const e = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len], m = [(p[0] + e[0]) / 2 + R(-.12, .12) * len, (p[1] + e[1]) / 2 + R(0, .1) * len, (p[2] + e[2]) / 2 + R(-.12, .12) * len];
-    K.tube('trunk', [p, m, e], [rad, rad * .8, rad * .6], { n: 5, c: tc }); if (lvl > 0) tips.push([m, e]);
+    K.tube('trunk', [p, m, e], [rad, rad * .8, rad * .6], { n: 5, c: tc, s: 2.6 }); if (lvl > 0) tips.push([m, e]);
     if (lvl < 3) { const n = lvl ? 3 : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R(-.5, .5), s = lvl ? .75 : .85; limb(e, n3([d[0] * .5 + Math.cos(a) * s, d[1] * .5 + R(.35, .75), d[2] * .5 + Math.sin(a) * s]), len * R(.62, .82), rad * .55, lvl + 1); } } };
   limb([x, y - .2, z], n3([R(-.15, .15), 1, R(-.15, .15)]), H * .28, H * .027, 0);
   const pk = PAL[pal].filter(c => c[0] > .25);
