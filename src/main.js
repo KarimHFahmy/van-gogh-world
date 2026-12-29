@@ -68,9 +68,9 @@ $('bPlaces').onclick = openPlaces; $('bPainting').onclick = () => here && openPa
 // ---------- guided walk ----------
 const ROUTE = ['cafe', 'nightcafe', 'yellow', 'bedroom', 'rhone', 'starry', 'church', 'crows', 'cypress', 'olive', 'tarascon', 'irises', 'sunflowers', 'peach', 'boats'];
 function startTour() { tour = { i: -1, t: 0 }; $('caption').classList.add('touring'); nextStop(); }
-function nextStop() { tour.i = (tour.i + 1) % ROUTE.length; tour.t = 0; visit(spots[ROUTE[tour.i]], 1200); }
+function nextStop() { tour.i = (tour.i + 1) % ROUTE.length; tour.t = 0; tour.t0 = performance.now(); visit(spots[ROUTE[tour.i]], 1200); }
 function endTour() { tour = null; }
-function tourTick(dt) { tour.t += dt; if (tour.t > 12) return nextStop(); if (tour.t > 1.7) { const k = calm ? 0 : dt; yaw += Math.sin((tour.t - 1.7) * .42) * .035 * k; pos.x -= Math.sin(yaw) * .32 * k; pos.z -= Math.cos(yaw) * .32 * k; collide(pos); } }
+function tourTick(dt) { tour.t = (performance.now() - tour.t0) / 1000; if (tour.t > 12) return nextStop(); if (tour.t > 1.7) { const k = calm ? 0 : dt; yaw += Math.sin((tour.t - 1.7) * .42) * .035 * k; pos.x -= Math.sin(yaw) * .32 * k; pos.z -= Math.cos(yaw) * .32 * k; collide(pos); } }
 
 // ---------- sound: wind, water and crickets, synthesised ----------
 let ac, gains; const NIGHT = { cafe: 1, yellow: .8, rhone: 1, starry: 1, nightcafe: .15, bedroom: .15 };
