@@ -8,7 +8,7 @@ then looked up in the painting, and the side turned away borrows from the side w
 import sys, os, cv2, numpy as np
 from build_textures import quilt
 SRC = sys.argv[1]; OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tex'); TW, TH, COLS = 320, 400, 6
-FACES = '014626 003892 014525 014811 001621 005067 002216 014434 012835 003329 014760 014508 005568 014490 009817 012391 014653 010454'.split()
+FACES = '014626 003892 014525 014811 001621 005067 002216 014434 012835 003329 014760 014508 005568 014490 009817 012391 014653 010454 005152 014737 002700 000345 009001'.split()   # then Roulin, Vincent himself, three peasants
 
 def head(th, y):  # keep in step with skull() in src/people.js
     t = np.clip((y-1.635)/.125, -1, 1); p = np.sqrt(np.maximum(0, 1-np.abs(t)**2.4)); w = p*np.where(t < 0, 1-.16*t*t, 1)
@@ -33,7 +33,7 @@ def face(i):
     o = g*e+(skin*.93+np.roll(grain, 90, 1)*.6)*(1-e); l = o.mean(); o = np.clip(o*np.clip(138/l, .9, 1.4), 0, 255); return np.clip(o*.86+o.mean(2, keepdims=True)*.14, 0, 255).astype(np.uint8)
 
 if __name__ == '__main__':
-    F = [face(i) for i in FACES]; cv2.imwrite(f'{OUT}/faces.jpg', np.vstack([np.hstack(F[i:i+COLS]) for i in range(0, len(F), COLS)]), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    F = [face(i) for i in FACES]; F += [F[0]*0+128]*(-len(F) % COLS); cv2.imwrite(f'{OUT}/faces.jpg', np.vstack([np.hstack(F[i:i+COLS]) for i in range(0, len(F), COLS)]), [cv2.IMWRITE_JPEG_QUALITY, 88])
     m = cv2.imread(f'{SRC}/full/001621.jpg'); h, w = m.shape[:2]; c = m[int(h*.8):int(h*.98), int(w*.05):int(w*.36)]   # Dr Rey's coat, without its blue
     g = cv2.cvtColor(quilt(c), cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); g -= cv2.GaussianBlur(g, (0, 0), 50); g /= g.std()+1; g = 205+np.where(g > 0, 22*np.tanh(g*.7), g*20); g = np.clip(g, 90, 255)
     cv2.imwrite(f'{OUT}/cloth.jpg', g.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 82])

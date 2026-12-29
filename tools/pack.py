@@ -16,7 +16,7 @@ def one(job):
     if kind == 'easel': m = fit(m, 1000/max(m.shape[:2]))
     if not f.endswith('.webp'): save(m, f'assets/{kind}/{n}.webp', 92 if n.startswith('flow') else 80)
     h, w = m.shape[:2]; k = KEEP.get(n, 1 if max(h, w) <= 512 and n.startswith('flow') else .5)
-    save(fit(m, k), f'assets/{kind}/m/{n}.webp', 92 if n.startswith('flow') else 80)
+    if not f.endswith('.webp') or not os.path.exists(f'assets/{kind}/m/{n}.webp'): save(fit(m, k), f'assets/{kind}/m/{n}.webp', 92 if n.startswith('flow') else 80)   # packed already: leave it
     c = m[..., :3].reshape(-1, 3).mean(0)[::-1].round().astype(int).tolist() + [0 if m.ndim > 2 and m.shape[2] == 4 else 255]
     return kind, n, [w, h, *c]
 if __name__ == '__main__':

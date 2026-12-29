@@ -4,7 +4,7 @@ import { blob, rect, trail, buildGround, buildWater, skyAt } from './sky.js';
 import * as F from './flora.js';
 import INFO from './texinfo.js';
 import { details, chimneys } from './details.js';
-import { person, walker } from './people.js';
+import { person, walker, shadow } from './people.js';
 const r = rng(5), R = (a, b) => a + (b - a) * r(), pick = a => a[r() * a.length | 0], PI = Math.PI;
 
 // yaw: 0 looks north (-z), PI/2 looks west, -PI/2 east, PI south
@@ -159,7 +159,10 @@ function yellowHouse(k) {
   for (const [a, b] of [[31, 9], [39, 1]]) k.box('ywall', a, 13, b, .9, 3, 1.1, { ink: .04 });
   for (const [a, b, y, o] of [[13.5, 4.5, 1.2, { coat: [.35, .35, .3], hat: [.3, .25, .15] }], [12, 15.5, .3, { coat: [.2, .3, .6], skirt: [.4, .5, .8] }], [12.8, 16, .1, { coat: [.8, .5, .2], skirt: [.95, .65, .25] }], [15.5, -2, -.8, { coat: [.4, .2, .15], skirt: [.35, .4, .7] }]]) person(k, a, b, y, o);
   // the postman has come to sit in the square
-  inflate('cut_roulin', 1.72, .34, m => { m.position.set(9.4, .32, 1.2); m.rotation.y = -.5; }); k.box('wood', 9.4, 0, 1.12, 1.2, .5, .62, { ink: .03 }); solidCircle(9.4, 1.2, .7);
+person(k, 9.4, 1.2, -.5, { y: height(9.4, 1.2) + .06, sit: 1, coat: [.06, .11, .4], legs: [.06, .1, .34], hat: 'postes', dress: 'postman', face: 18, pose: 'arms', stout: 1.14 }); solidCircle(9.4, 1.2, .6);
+  k.at(9.4, height(9.4, 1.2), 1.2, -.5, () => { const W = [.62, .42, .2], L = (P, w = .022) => k.tube('wood', P, P.map(() => w), { n: 6, c: W }); k.box('rush', 0, .42, .02, .58, .055, .54, { s: .8 });
+    for (const s of [-1, 1]) { L([[s * .27, 0, .27], [s * .3, .4, .27], [s * .315, .67, .27]]); L([[s * .27, 0, -.25], [s * .28, .5, -.25], [s * .27, 1.02, -.36]]); L([[s * .275, .72, -.29], [s * .32, .7, -.02], [s * .32, .685, .3]], .026); L([[s * .28, .2, .27], [s * .27, .2, -.25]], .014); }
+    for (const y of [.62, .78, .94]) L([[-.27, y, -.28 - y * .06], [0, y + .03, -.33 - y * .06], [.27, y, -.28 - y * .06]], .024); L([[-.29, .24, .27], [.29, .24, .27]], .014); });
 }
 // ---------- The Night Café ----------
 function nightCafe(k) {
@@ -261,9 +264,10 @@ function fields(k) {
     const y = height(-46, 86); K0(k, [[-46, y - .5, 86], [-46.8, y + 2, 85.6], [-48.2, y + 4.2, 85.2], [-48.6, y + 6.4, 85]], [.55, .48, .42, .3]); K0(k, [[-48.3, y + 4.6, 85.2], [-50, y + 6, 86.4], [-51, y + 7.6, 87]], [.2, .12, .05]); K0(k, [[-48.6, y + 6.2, 85], [-47, y + 7.6, 84], [-46.4, y + 9, 83.6]], [.22, .12, .04]); solidCircle(-46, 86, .6); });
   inflate('cut_sowerman', 1.85, .22, m => { m.position.set(-19, height(-19, 74.6) - .05, 74.6); m.rotation.y = 2.2; }); solidCircle(-19, 74.6, .4);
   inflate('cut_reaper', 1.85, .22, m => { m.position.set(-73, height(-73, 57) - .05, 57); m.rotation.y = 1.4; }); solidCircle(-73, 57, .4);
-  inflate('cut_tarascon', 1.9, .24, m => { m.position.set(-.6, height(-.6, 40.5) - .04, 40.5); m.rotation.y = 2.75; painter = m; });
+  // Vincent himself, on his way to work with everything he needs on his back
+  shadow(walker([[1.4, 36.5], [.7, 42], [-.3, 48], [-1.5, 56]], { coat: [.3, .42, .5], legs: [.13, .19, .38], hat: 'sunhat', dress: 2, tie: [.85, .68, .2], face: 19, gear: 'painter' }, .32));
 }
-export let painter; const K0 = (k, P, R) => k.tube('bark', P, R, { n: 8, c: [1.3, 1.1, 1] }); import { onTrail as tr } from './sky.js';
+const K0 = (k, P, R) => k.tube('bark', P, R, { n: 8, c: [1.3, 1.1, 1] }); import { onTrail as tr } from './sky.js';
 // ---------- irises, sunflowers, orchard ----------
 function garden(k) {
   F.irises(20.8, 48.4, 7.2, 7.2, 1250); F.sunflowerField(40, 56.5, 10.5, 8.5, 300, -1.09);

@@ -182,14 +182,14 @@ def job(a):
         save('zen_'+n, quilt(z, 512, 64, 40))
     elif kind == 'quad': k, q, w, h = QUADS[n]; save(n, rectify(k, q, w, h), 88)
     elif kind == 'cut':
-        if n in ('roulin', 'sowerman', 'reaper', 'tarascon', 'sunflowers', 'sunflowers2'):
+        if n in ('sowerman', 'reaper', 'sunflowers', 'sunflowers2'):
             m = cv2.imread(f'{SRC}/mask_{P[n]}.png', 0)
             if n.startswith('sunflowers'):  # matte plus colour key against the flat background
                 l = cv2.cvtColor(img(n), cv2.COLOR_BGR2LAB).astype(np.float32); H, W = m.shape
                 bg = np.median(l[int(H*.02):int(H*.5), :int(W*.05)].reshape(-1, 3), 0)
                 key = np.linalg.norm((l-bg)*[.6, 1, 1], axis=2); key = cv2.GaussianBlur(np.clip((key-14)/16, 0, 1), (0, 0), 2)
                 key[int(H*.785):] = 0; key[int(H*.62):int(H*.785), :int(W*.12)] = 0; m = np.maximum(m, (key*255).astype(np.uint8))
-            save('cut_'+n, matte(n, m, H=1200 if n == 'roulin' else 1000))
+            save('cut_'+n, matte(n, m))
         elif n == 'heads':
             m = img('sunflowers2'); o = np.zeros((256, 512, 4), np.uint8)
             for i, (cx, cy, r) in enumerate([(69.5, 11.5, 12.5), (81.5, 34.5, 12)]):
@@ -265,7 +265,7 @@ def palettes():
     json.dump(o, open(f'{OUT}/palettes.json', 'w'), indent=0)
 
 if __name__ == '__main__':
-    J = [('tile', n) for n in TILES]+[('sky', n) for n in SKIES]+[('quad', n) for n in QUADS]+[('cut', n) for n in ('roulin', 'sowerman', 'reaper', 'tarascon', 'sunflowers', 'sunflowers2', 'heads', 'iris', 'lamp', 'plain', 'stroke', 'blades')]
+    J = [('tile', n) for n in TILES]+[('sky', n) for n in SKIES]+[('quad', n) for n in QUADS]+[('cut', n) for n in ('sowerman', 'reaper', 'sunflowers', 'sunflowers2', 'heads', 'iris', 'lamp', 'plain', 'stroke', 'blades')]
     if ONLY: J = [j for j in J if j[1] in ONLY]
     else:
         palettes()

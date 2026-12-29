@@ -137,8 +137,6 @@ function country(k) {
   // sheaves stacked where the reaper has passed
   for (const [x, z] of [[-70.5, 53.2], [-68.4, 52], [-72.6, 51.2]]) { const y = height(x, z); solidCircle(x, z, .55); k.lathe('gold', x, z, [[.62, y - .1], [.36, y + .8], [.36, y + .95], [.42, y + 1.3], [.3, y + 1.55], [0, y + 1.68]], { n: 9, s: .9, c: [1.1, .95, .6] }).lathe('plain', x, z, [[.44, y + .78], [.44, y + .9]], { n: 9, c: [.6, .4, .15] });
     F.grove(80, () => { const c = C('e8c050 f4d870 c89030 d8a840 a87828'); for (let i = 0; i < 420; i++) { const a = R(0, 6.28), t = r(), q = t < .5 ? .66 - t * .5 : t < .8 ? .41 + (t - .5) * .2 : .47 * (1.15 - t) / .35; F.stroke([x + Math.cos(a) * q, y + t * 1.55, z + Math.sin(a) * q], [Math.cos(a) * (t < .5 ? -.35 : .22), 1, Math.sin(a) * (t < .5 ? -.35 : .22)], [Math.cos(a), .1, Math.sin(a)], R(.4, .65), R(.08, .14), pick(c), t * .3); } }); }
-  // the painter's own blue shadow on the road to Tarascon
-  F.grove(70, () => { const c = C('3f5a96 5470a8 34487f'); for (let i = 0; i < 150; i++) { const t = r(), w = t < .4 ? .2 : t < .8 ? .42 : .22, x = -.6 - t * 1.5 + R(-w, w) * .55, z = 40.5 + t * 1.1 + R(-w, w) * .8; F.stroke([x, height(x, z) + .03, z], [-1.5, 0, 1.1], [0, 1, 0], R(.3, .5), R(.12, .18), pick(c)); } });
   for (const [x, z] of [[2.9, 45], [-3, 56]]) { const y = height(x, z); k.lathe('stone', x, z, [[.24, y - .2], [.22, y + .6], [.12, y + .78], [0, y + .8]], { n: 8, c: [1.3, 1.25, 1.1] }); solidCircle(x, z, .22); }
   basket(k, 12.4, 74.4, .34, [[.95, .7, .72], [1, .85, .82]]); k.line([20.6, height(20.6, 79), 79], [19.4, height(19.4, 80.2) + 1.7, 80.2], .024, [.8, .6, .4], 'wood'); k.line([20.35, height(20.4, 79) + .04, 78.75], [20.85, height(20.8, 79) + .04, 79.25], .03, [.5, .4, .35]);
   // cut sunflowers waiting by the vase, and a watering can
@@ -175,17 +173,17 @@ function air() {
 
 // ---------- people with somewhere to go ----------
 function company(k) {
-  walker([[2.6, -11], [4.6, -20], [4.8, -27], [3, -30.6], [3.4, -36], [3.4, -42], [1.2, -60]], { coat: [.16, .2, .4], hat: [.12, .13, .2], face: 5 });
+  walker([[2.6, -11], [4.6, -20], [4.8, -27], [3, -30.6], [3.4, -36], [3.4, -42], [1.2, -60]], { coat: [.16, .2, .4], hat: [.12, .13, .2], face: 20 });
   walker([[.9, -58], [.6, -37], [.5, -27.5], [2.3, -20], [2.5, -9], [3.6, 9]], { coat: [.45, .16, .14], skirt: [.24, .26, .5], face: 17, hat: 'none' }, .4);
   walker([[-12, 16.5], [-3, 17.5], [10, 18.4], [24, 18.8], [38, 18]], { coat: [.72, .5, .14], legs: [.2, .24, .4], hat: [.95, .78, .3], face: 0 }, .55);
   walker([[36, 17.4], [16, 16.6], [6, 9.5], [4.5, -4]], { coat: [.2, .36, .34], skirt: [.62, .52, .3], face: 11, hat: 'bonnet', basket: 1 }, .1);
   walker([[52.4, -20], [53.8, -6], [53, 6], [51.4, 18], [50.4, 30]], { coat: [.12, .16, .34], legs: [.7, .12, .08], hat: 'kepi', face: 2 }, .3);
   walker([[3.2, -80], [5.2, -91], [8.8, -102.5], [16, -113.4]], { coat: [.2, .3, .5], skirt: [.16, .2, .36], face: 13, hat: 'bonnet' }, .2);
   walker([[-60, -45.6], [-66.8, -47.4], [-71.6, -53.4], [-74.6, -55.6], [-81, -63], [-82, -76]], { coat: [.12, .14, .22], hat: [.1, .1, .14], face: 4 }, .6);
-  walker([[-60, 6], [-58.4, 24], [-60, 44], [-61, 57]], { coat: [.3, .42, .24], legs: [.25, .24, .3], hat: [.95, .78, .32], face: 7 }, .8);
+  walker([[-60, 6], [-58.4, 24], [-60, 44], [-61, 57]], { coat: [.3, .42, .24], legs: [.25, .24, .3], hat: [.95, .78, .32], face: 21 }, .8);
   walker([[.8, 60], [10, 68], [21, 77], [36, 83.4]], { coat: [.7, .5, .56], skirt: [.36, .46, .66], face: 16, hat: [.98, .84, .44], basket: 1 }, .35);
   walker([[17, 98.8], [22.6, 95.8], [31, 93.4]], { coat: [.24, .38, .62], legs: [.32, .3, .32], hat: [.62, .16, .1], face: 6 }, .5);
-  person(k, 12.9, 103.6, 2.2, { coat: [.86, .84, .76], legs: [.2, .27, .45], hat: [.14, .2, .4], face: 1, pose: 'hip' });          // a fisherman looking at the weather
+  person(k, 12.9, 103.6, 2.2, { coat: [.86, .84, .76], legs: [.2, .27, .45], hat: [.14, .2, .4], face: 22, pose: 'hip' });          // a fisherman looking at the weather
   person(k, -13.6, 73.6, .7, { coat: [.4, .5, .72], skirt: [.62, .36, .34], face: 14, hat: 'bonnet', basket: 1 });             // picking olives, as in his canvases of that December
   person(k, -21, 80.8, 1.2, { coat: [.74, .62, .36], skirt: [.3, .38, .5], face: 10, hat: 'scarf' });
 }
