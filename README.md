@@ -25,6 +25,8 @@ It is a static site with no build step, but it needs a web server (browsers bloc
 - `tools/build_textures.py` cuts patches from scans of the paintings and grows them into seamless tiles by image quilting, straightens facades and pictures, cuts out figures, and reads the direction of the brushstrokes in each sky.
 - `src/core.js` terrain, collisions, the geometry kit, instanced brushstrokes, and figures inflated from cutouts
 - `src/sky.js` painted skies that flow along their own strokes, ground, water
+- `src/light.js` light: oil paint that shines under the nearest lamps and the sun (roughness per material, relief from the brushstrokes), bloom from what truly glows, shafts of light, and the world mirrored in the water. The colours stay as painted. Phones get a lighter version, and it steps down by itself when frames are slow; `?fx=0` to `?fx=3` in the address fixes a level
+- `src/grass.js` short strokes that grow out of the ground around you, worked out on the graphics card in the colour the painting has at that spot
 - `src/details.js` the small things: tableware, the carriage, the train, nets, smoke, petals, loose dabs of paint
 - `src/people.js` the people: sculpted bodies, faces from his portraits, walking, breathing, looking at you
 - `src/sound.js` the sound of each place, from public-domain recordings listed in `assets/sound/SOURCES.md`; cut by `tools/build_sounds.py`

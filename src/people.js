@@ -1,5 +1,5 @@
 // People: bodies sculpted in rings, faces unwrapped from his own portraits (tools/build_faces.py), and a little life.
-import { THREE, U, scene, tex, height, solidCircle, clamp, sstep, lerp, collide, RELIEF, Kit } from './core.js';
+import { THREE, U, scene, tex, height, solidCircle, clamp, sstep, lerp, collide, RELIEF, OIL, Kit } from './core.js';
 const PI = Math.PI, FC = 6, FR = 4;                                  // columns and rows of assets/tex/faces.jpg
 // hair colour, beard (how far it stands off the chin) and how each sitter wore it
 const FACE = [
@@ -165,11 +165,12 @@ const VERT = `attribute vec2 aB; attribute vec3 color; uniform float time,uGait,
     float up=smoothstep(.5,1.4,p.y+uSit*.36), br=sin(time*1.5+uNeck.x+uPh*(1.-uGait)); if(b<4.5&&b>-.5) p.xz*=1.+.011*br*exp(-pow((p.y+uSit*.36-1.24)/.16,2.)); p.y+=up*(.0035*br)+uGait*.022*abs(cos(ph)); p.x+=up*(1.-uGait)*.008*sin(time*.6+uPh*3.);
     if(uAct>1.5){ float a=sin(time*1.55+.5*sin(time*1.55)); ry(p,n,vec3(0.,0.,.02),(.12+.5*a)*(b>6.5?1.:smoothstep(.78,1.2,p.y))); }
     vec4 w=modelMatrix*vec4(p,1.); vN=mat3(modelMatrix)*n; vV=cameraPosition-w.xyz; vec4 mv=viewMatrix*w; vF=-mv.z; gl_Position=projectionMatrix*mv; }`;
-const FRAG = `uniform sampler2D cloth,faces; uniform vec3 fogCol; uniform float fogNear,fogFar; varying vec2 vUv; varying vec3 vC,vN,vV; varying float vT,vF,vY; ${RELIEF}
+const FRAG = `uniform sampler2D cloth,faces; uniform vec3 fogCol; uniform float fogNear,fogFar; varying vec2 vUv; varying vec3 vC,vN,vV; varying float vT,vF,vY; ${RELIEF}${OIL}
   void main(){ vec3 N=normalize(vN),V=normalize(vV); if(!gl_FrontFacing&&dot(N,V)<0.) N=-N; vec3 c; float far=length(vV);
     if(vT>.5) c=texture2D(faces,vUv).rgb; else { float t=texture2D(cloth,vUv).r; c=vC*(.36+1.05*t)*(far<14.?ridge(cloth,vUv,1.2*(1.-smoothstep(5.,14.,far))):1.); }
     float l=dot(N,normalize(vec3(-.45,.75,.5)))*.5+.5; vec3 cool=vec3(.62,.68,.95), warm=vec3(1.13,1.08,.98); c*=mix(cool,warm,smoothstep(.18,.86,l))*(vT>.5?mix(.95,1.,l):1.);
     float rim=abs(dot(N,V)); c=mix(c*.3+vec3(.006,.01,.03),c,smoothstep(.1,.3,rim+(1.-smoothstep(6.,30.,far))*.0+smoothstep(8.,40.,far)*.2));
+    c=oil(c,N,cameraPosition-vV,vec2(vT>.5?.5:.75,0.),(1.-smoothstep(8.,24.,far))*.7);
     gl_FragColor=vec4(mix(c,fogCol,smoothstep(fogNear,fogFar,vF)*.92),1.);
     #include <colorspace_fragment>
   }`;

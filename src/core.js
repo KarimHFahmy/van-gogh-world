@@ -3,7 +3,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import INFO from './texinfo.js';
 export { THREE };
 
-export const U = { time: { value: 0 }, fogCol: { value: new THREE.Color(0x2b3a78) }, fogNear: { value: 45 }, fogFar: { value: 340 } };
+export const U = { time: { value: 0 }, fogCol: { value: new THREE.Color(0x2b3a78) }, fogNear: { value: 45 }, fogFar: { value: 340 },
+  lampP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0)) }, sunD: { value: new THREE.Vector3(0, 1, 0) }, sunC: { value: new THREE.Vector4() }, wet: { value: 1 } };   // the four lamps that matter from here; the sun's bearing, colour and shafts
+export const LAMPS = [];                                                               // every lamp in the world
+export const lampAt = (x, y, z, s = 1, indoors = false) => LAMPS.push({ x, y, z, s, indoors });
 export const scene = new THREE.Scene();
 
 // ---------- textures ----------
@@ -90,17 +93,31 @@ float lumi(vec3 c){ return sqrt(dot(c,vec3(.3,.55,.15))+.002); }
 float ridge(sampler2D t,vec2 uv,float k){ vec2 e=1.6/vec2(textureSize(t,0)); return clamp(1.+k*(lumi(texture2D(t,uv+vec2(e.x,-e.y)).rgb)-lumi(texture2D(t,uv+vec2(-e.x,e.y)).rgb)),.62,1.45); }
 float bristle(sampler2D t,vec2 q){ return clamp(.45+.82*texture2D(t,q*.9).r,.7,1.22); }
 `;
+// Oil paint as a physical surface: the picture is the base colour, the thickness of the strokes gives the normal, and each stuff has its own
+// roughness (x) and metal (y). GGX highlights from the lamps and the sun; lamplight also warms what it falls on.
+export const OIL = `
+uniform vec4 lampP[4],sunC; uniform vec3 sunD; uniform float wet;
+vec3 bump(vec3 N,vec3 P,float h,float k){ vec3 sx=dFdx(P),sy=dFdy(P),a=cross(sy,N),b=cross(N,sx); float det=dot(sx,a); return normalize(abs(det)*N-sign(det)*k*(dFdx(h)*a+dFdy(h)*b)+N*1e-9); }
+float shine(vec3 N,vec3 V,vec3 L,float r){ vec3 H=normalize(L+V); float a=r*r,a2=a*a,nh=max(dot(N,H),0.),nl=max(dot(N,L),0.),nv=max(dot(N,V),.08),k=(r+1.)*(r+1.)*.125,d=nh*nh*(a2-1.)+1.; return a2/(3.1416*d*d)*nl/(4.*mix(nv,1.,k)*mix(nl,1.,k)); }
+float five(float x){ x=clamp(1.-x,0.,1.); float y=x*x; return y*y*x; }
+vec3 oil(vec3 c,vec3 N,vec3 P,vec2 m,float near){ if(wet<.5) return c; vec3 V=normalize(cameraPosition-P),d=vec3(0.),s=vec3(0.),f0=mix(vec3(.05),c,m.y); bool lit=near>.02;
+  for(int i=0;i<${SMALL ? 2 : 4};i++){ if(lampP[i].w<.01) continue; vec3 l=lampP[i].xyz-P; float q=dot(l,l),w=lampP[i].w/(1.+q*.16); if(w<.012) continue; l*=inversesqrt(q); d+=vec3(1.,.68,.3)*w*(.3+.9*max(dot(N,l),0.)); if(lit) s+=vec3(1.,.74,.4)*w*15.*shine(N,V,l,m.x)*(f0+(1.-f0)*five(dot(V,normalize(l+V)))); }
+  if(lit&&sunC.g>.1) s+=sunC.rgb*8.*shine(N,V,sunD,m.x)*(f0+(1.-f0)*five(dot(V,normalize(sunD+V))));
+  s*=.35+.65*c/(max(c.r,max(c.g,c.b))+.05); return c*(1.+d*(1.-c))+s/(1.+s*1.6)*near; }
+`;
+const STUFF = { slate: [.42, 0], water: [.12, 0], floor: [.42, 0], wood: [.45, 0], cafefloor: [.4, 0], felt: [.95, 0], linen: [.95, 0], blanket: [.95, 0], pillow: [.95, 0], rush: [.8, 0], bark: [.85, 0], trunk: [.85, 0], stone: [.6, 0], bottles: [.2, 0], shopwin: [.22, 0], bwin: [.25, 0], mirror: [.16, .6], gold: [.3, 1], clock: [.25, .4], cwin1: [.22, 0], cwin2: [.22, 0], cwin3: [.22, 0], iris: [.6, 0] };
 // Unlit like a canvas; only a hint of form shading, taken from the facet facing the viewer.
 export function paint(name, { ext = 'jpg', cut = 0, glow = 0, dir } = {}) {
   const m = new THREE.MeshBasicMaterial({ map: tex(name, { ext, dir }), vertexColors: true, side: THREE.DoubleSide, alphaTest: cut });
   m.onBeforeCompile = s => {
-    s.uniforms.grain = { value: tex('plain') };
+    s.uniforms.grain = { value: tex('plain') }; s.uniforms.stuff = { value: new THREE.Vector2(...STUFF[name] ?? [.55, 0]) }; for (const k of ['lampP', 'sunD', 'sunC', 'wet']) s.uniforms[k] = U[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D grain;' + RELIEF)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D grain; uniform vec2 stuff;' + RELIEF + OIL)
       .replace('#include <opaque_fragment>', `${glow ? '' : `vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp)));
         outgoingLight*=.84+.2*dot(fn,normalize(vec3(-.45,.8,.5)));
-        float far=length(vWp-cameraPosition); if(far<26.){ float nr=1.-smoothstep(9.,26.,far); outgoingLight*=ridge(map,vMapUv,.75*nr)*mix(1.,bristle(grain,abs(fn.y)>.7?vWp.xz:vec2(vWp.x+vWp.z,vWp.y).yx),1.-smoothstep(2.,11.,far)); }`}\n#include <opaque_fragment>`);
+        float far=length(vWp-cameraPosition); if(far<26.){ float nr=1.-smoothstep(9.,26.,far); outgoingLight*=ridge(map,vMapUv,.75*nr)*mix(1.,bristle(grain,abs(fn.y)>.7?vWp.xz:vec2(vWp.x+vWp.z,vWp.y).yx),1.-smoothstep(2.,11.,far)); }
+        if(wet>.5){ float shn=1.-smoothstep(8.,${SMALL ? '16.' : '30.'},far),th=.5; vec3 bn=fn; if(shn>0.){ th=lumi(texture2D(map,vMapUv,1.5).rgb); bn=bump(fn,vWp,th,.03*(1.-smoothstep(3.,14.,far))); } outgoingLight=oil(outgoingLight,bn,vWp,vec2(clamp(stuff.x+.12-.2*th+.012*min(far,14.),.14,1.),stuff.y),shn); }`}\n#include <opaque_fragment>${glow ? '\ngl_FragColor.a=1.-.55*smoothstep(.15,.7,max(outgoingLight.r,outgoingLight.g));' : ''}`);
   };
   m.customProgramCacheKey = () => 'paint' + glow;
   return m;
@@ -182,7 +199,7 @@ function cardMat(name, relief) {
         p.x+=w*a*up*.16; p.z+=w*a*up*.09; vec4 mv=viewMatrix*vec4(p,1.); vF=-mv.z; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 fogCol; uniform float fogNear,fogFar; varying vec2 vUv; varying vec3 vC; varying float vF;
       void main(){ vec4 t=texture2D(map,vUv); if(t.a<.45) discard; vec3 c=${relief ? 'vC*pow(t.r*1.25,1.6)' : 't.rgb*vC'};
-        gl_FragColor=vec4(mix(c,fogCol,smoothstep(fogNear,fogFar,vF)*.92),1.);
+        gl_FragColor=vec4(mix(c,fogCol,smoothstep(fogNear,fogFar,vF)*.92),${/lamp|starlight/.test(name) ? '1.-.85*smoothstep(.12,.75,min(c.r,c.g))' : '1.'});
         #include <colorspace_fragment>
       }` });
 }

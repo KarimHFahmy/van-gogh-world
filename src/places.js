@@ -1,6 +1,7 @@
 // The places: each painting rebuilt as somewhere to stand, wearing its own brushwork.
-import { THREE, U, scene, Kit, INK, rng, height, solidBox, solidCircle, inflate, Cards, tex, paint, hex, lerp, clamp, WATER_Y } from './core.js';
+import { THREE, U, scene, Kit, INK, rng, height, solidBox, solidCircle, inflate, Cards, lampAt, tex, paint, hex, lerp, clamp, WATER_Y } from './core.js';
 import { blob, rect, trail, buildGround, buildWater, skyAt } from './sky.js';
+import { buildGrass } from './grass.js';
 import * as F from './flora.js';
 import INFO from './texinfo.js';
 import { details, chimneys } from './details.js';
@@ -43,7 +44,7 @@ export const PLACES = [
 
 const WIN = 0xffc23a, LIT = [1.25, .95, .42];
 export function build() {
-  layGround(); buildGround(); buildWater();
+  layGround(); const g = buildGround(); buildWater(); buildGrass(g.land, g.soils, PLACES.filter(p => p.inside).map(p => p.inside));
   const k = new Kit(true); for (const p of PLACES) skyAt(p.sky, ...p.c, p.r);
   cafe(k); eastSide(k); yellowHouse(k); nightCafe(k); townEdge(k); quay(k); village(k); church(k); fields(k); garden(k); beach(k); easels(k); details(k); k.build();
 }
@@ -68,7 +69,7 @@ export function chair(k, x, z, ry, y = 0, wood = [1, .72, .25], seat = 'rush', s
     for (const [a, b] of [[-.2, .2], [.2, .2]]) L([a, 0, b], [a, .46, b]); for (const a of [-.2, .2]) L([a, 0, -.2], [a * 1.05, .98, -.27]);
     k.box(seat, 0, .43 * s, 0, .46 * s, .05 * s, .46 * s, { s: .8, c: seat === 'rush' ? undefined : wood }); for (const h of [.62, .76, .9]) L([-.21, h, -.24], [.21, h, -.24], .03); for (const h of [.16, .28]) { L([-.2, h, .2], [.2, h, .2], .018); L([-.2, h, -.2], [-.2, h, .2], .018); L([.2, h, -.2], [.2, h, .2], .018); } });
 }
-function lampGlow(set, x, y, z, s) { set.add([x, y, z], [s, 0, 0], [0, s, 0], [0, 0, 1, 1], [1.25, 1.2, 1], -9); }
+function lampGlow(set, x, y, z, s, indoors) { lampAt(x, y, z, s / 1.9, indoors); set.add([x, y, z], [s, 0, 0], [0, s, 0], [0, 0, 1, 1], [1.25, 1.2, 1], -9); }
 function windowAt(k, m, x, y, z, w, h, ry, { c, shut } = {}) { k.at(x, y, z, ry, () => { k.quad(m, [-w / 2, 0, .04], [w / 2, 0, .04], [w / 2, h, .04], [-w / 2, h, .04], [0, 0, 1, 1], c); k.box('plain', 0, -.13, .09, w + .24, .09, .2, { c: [.42, .42, .5] }); k.loop([[-w / 2, 0, .05], [w / 2, 0, .05], [w / 2, h, .05], [-w / 2, h, .05]], .035); if (m === 'plain!') { k.line([0, 0, .06], [0, h, .06], .025); k.line([-w / 2, h * .5, .06], [w / 2, h * .5, .06], .025); }
   if (shut) for (const a of [-1, 1]) { const X = a * (w * .5 + w * .27); k.quad(shut, [X - w * .25, -.05, .06], [X + w * .25, -.05, .06], [X + w * .25, h + .05, .06], [X - w * .25, h + .05, .06], a < 0 ? [0, 0, 1, 1] : [1, 0, 0, 1]); } }); }
 function gable(k, x, z, w, d, y, h, m, { ry = 0, wall, over = .35, c, s = 2.4 } = {}) { // ridge along local z
@@ -187,7 +188,7 @@ function nightCafe(k) {
   k.at(-24.4, .05, 8.4, 0.12, () => { k.wall('cafefloor', [-2.5, .015, 1.6], [2.9, .015, 1.6], [2.9, .015, -1.1], [-2.5, .015, -1.1], 2.6, [.52, .38, .3]); k.box('wood', 0, .62, 0, 3.3, .3, 1.9, { ink: .04, c: [.55, .36, .25] }); k.box('wood', 0, .88, 0, 3.6, .14, 2.2, { ink: .035, c: [.75, .5, .28] }); k.wall('felt', [-1.62, 1.025, .92], [1.62, 1.025, .92], [1.62, 1.025, -.92], [-1.62, 1.025, -.92], 2.2, [1.1, 1.15, 1]);
     for (const a of [-1.4, 1.4]) for (const b of [-.75, .75]) k.lathe('plain', a, b, [[.09, 0], [.12, .12], [.07, .3], [.14, .5], [.12, .64]], { n: 7, c: [.16, .12, .1] }); for (const [a, b, c] of [[.9, .3, [1, .95, .85]], [1.05, .1, [1, .95, .85]], [1.12, .36, [.85, .12, .08]]]) k.ball('plain', a, 1.07, b, .05, { c }); k.line([-.2, 1.06, .6], [1.5, 1.08, -.5], .014, [.8, .5, .2]); k.solid(0, 0, 3.6, 2.2); });
   // lamps
-  const G = new Cards('lamp', { maxDist: 120 }); for (const [x, z] of [[-29, 11], [-24.4, 8.4], [-20.6, 5], [-28, 4.6]]) { k.line([x, 3.75, z], [x, h, z], .02); k.lathe('plain', x, z, [[.34, 3.62], [.2, 3.78], [.05, 3.88]], { n: 9, c: [.2, .26, .16] }); lampGlow(G, x, 3.42, z, 1.7); } G.build();
+  const G = new Cards('lamp', { maxDist: 120 }); for (const [x, z] of [[-29, 11], [-24.4, 8.4], [-20.6, 5], [-28, 4.6]]) { k.line([x, 3.75, z], [x, h, z], .02); k.lathe('plain', x, z, [[.34, 3.62], [.2, 3.78], [.05, 3.88]], { n: 9, c: [.2, .26, .16] }); lampGlow(G, x, 3.42, z, 1.7, true); } G.build();
   // tables along the walls, sleepers and late drinkers
   const slump = (x, z, y, o) => person(k, x, z, y, { y: .1, sit: 1, slump: 1, ...o });
   for (const [x, z, a] of [[-29.4, 13.4, PI], [-26.6, 13.6, PI], [-23.2, 13.6, PI], [-20.2, 13.4, PI], [-28, 3.7, 0], [-25.2, 3.6, 0], [-20.4, 3.6, 0]]) { const s = a ? 1 : -1; k.box('felt', x, .74, z, 1.5, .08, .85, { ink: .025, s: 1.2, c: [1, 1.2, 1.25] }); k.lathe('plain', x, z, [[.05, .74], [.05, .3], [.3, .05]], { n: 6, c: [.12, .16, .12] }); solidBox(x, z, 1.5, .85); k.lathe('plain', x + .3, z, [[.05, .82], [.05, 1.05], [.02, 1.15], [.02, 1.22]], { n: 6, c: [.1, .25, .15] }); k.lathe('plain', x - .1, z + .1, [[.04, .82], [.05, .95]], { n: 6, c: [1, 1, .85] });

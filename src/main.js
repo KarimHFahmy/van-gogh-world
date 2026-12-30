@@ -3,12 +3,14 @@ import { THREE, U, scene, height, collide, cardSets, clamp, textures, stream, sp
 import { setSky, skyTick, onTrail } from './sky.js';
 import { loadPalettes, DENS } from './flora.js';
 import { crowd } from './people.js';
+import { eye as grassEye, thin } from './grass.js';
+import { fx, start as lightsOn, render } from './light.js';
 import { PLACES, build } from './places.js';
 import { LETTERS, BY_LIFE, placeLetters, reader, near as letterNear, tapped, mood } from './letters.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const veil = $('veil'), canvas = $('view');
-let gl; try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+let gl; try { gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch { $('start').textContent = 'This browser has 3D graphics (WebGL) switched off'; $('bar').remove(); throw new Error('no webgl'); }
 let ratio = Math.min(devicePixelRatio, touch ? 1.5 : 1.75), maxRatio = ratio;
 const cam = new THREE.PerspectiveCamera(62, 1, .08, 1500); cam.rotation.order = 'YXZ';
@@ -136,7 +138,7 @@ document.addEventListener('visibilitychange', () => { if (!ac) return; if (docum
 $('bSound').onclick = () => { setSound(!wanted()); keep('sound', wanted() ? 'on' : 'off'); sound(); };
 
 // ---------- the loop ----------
-const clock = new THREE.Clock(); let slow = 0, frames = 0, spent = 0;
+const clock = new THREE.Clock(); let slow = 0, heavy = 0, hung = 0, frames = 0, spent = 0;
 function step(dt) {
   if (aim) { const k = 1 - Math.exp(-dt * 1.6), a = aim[2] - yaw; pos.x += (aim[0] - pos.x) * k; pos.z += (aim[1] - pos.z) * k; yaw += Math.atan2(Math.sin(a), Math.cos(a)) * k; pitch += (aim[3] - pitch) * k; vel.set(0, 0, 0); }
   else if (tour) tourTick(dt); else {
@@ -160,8 +162,9 @@ function frame() {
   if (playing) step(dt); else if (!calm) { cam.rotation.set(.05 + Math.sin(U.time.value * .2) * .02, .16 + Math.sin(U.time.value * .13) * .07, 0); }
   letter.tick(dt, cam); stream(cam.position.x, cam.position.z, +veil.style.opacity); skyTick(dt, cam); for (const s of cardSets) s.m.visible = Math.hypot(s.c.x - cam.position.x, s.c.z - cam.position.z) - s.r < s.d;
   crowd(dt, cam, pos, playing); if (ringing()) band?.tick(pos.x, pos.z, PLACES.find(p => inBox(p.inside))?.id, near?.sky, mood.only);
-  gl.render(scene, cam);
-  if (playing && raw < .5) { frames++; spent += raw; if (spent > 1.5) { const ms = spent / frames * 1000; frames = spent = 0; if (ms > 27 && ratio > .7) { ratio = Math.max(.7, ratio * .82); resize(); } else if (ms < 13 && ratio < maxRatio) { if (++slow > 4) { slow = 0; ratio = Math.min(maxRatio, ratio * 1.12); resize(); } } else slow = 0; } }
+  grassEye.value.copy(cam.position); render(cam, PLACES.find(p => inBox(p.inside))?.inside);
+  hung = raw < .5 ? 0 : hung + 1;                                     // one long frame is loading; several in a row is a device that cannot keep up
+  if (playing && !document.hidden && (!hung || hung > 2)) { frames++; spent += raw; if (spent > 1.5) { const ms = spent / frames * 1000; frames = spent = 0; if (ms > 27 && ratio > 1) { ratio = Math.max(1, ratio * .82); resize(); } else if (ms > 27 && fx.level && !fx.fixed) { if (++heavy > 1) { heavy = 0; thin(--fx.level); } } else if (ms > 27 && ratio > .7) { ratio = Math.max(.7, ratio * .82); resize(); } else if (ms < 13 && ratio < maxRatio) { if (++slow > 4) { slow = 0; ratio = Math.min(maxRatio, ratio * 1.12); resize(); } } else slow = heavy = 0; } }
 }
 
 // ---------- start ----------
@@ -172,8 +175,8 @@ if (touch) document.body.classList.add('thumbs');
 $('help').textContent = touch ? 'Tap where you want to walk, or use the round stick. Drag to look around.' : 'Click the ground to walk there and drag to look around. Or use W A S D, with Shift to hurry.';
 if (touch) DENS.v = .6;
 await loadPalettes(); await Promise.race([document.fonts?.load('40px "Caveat Brush"') ?? 0, new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-build(); placeLetters(spots); textures(gl); stand(spots.cafe);
+build(); placeLetters(spots); textures(gl); lightsOn(gl); thin(fx.level); stand(spots.cafe);
 for (let a; (a = arrived(pos.x, pos.z, 22)) < 1;) { $('bar').value = a; stream(pos.x, pos.z, true); await new Promise(r => setTimeout(r, 30)); }   // the café first; the rest follows while you walk
 spread(); setSky('rhone', true); skyTick(0, cam); gl.compile(scene, cam); gl.setAnimationLoop(frame);
 $('bar').hidden = true; $('bar').style.display = 'none'; $('start').disabled = false; $('start').textContent = 'Walk in'; $('tour').hidden = false; veil.style.opacity = 0;
-window.world = { letter, walkTo, visit, stand, spots, begin, step, pos, keys, cam, gl, scene, U, look: (y, p) => { yaw = y; pitch = p; }, here: () => here }; // handy in the console
+window.world = { fx, thin, render, letter, walkTo, visit, stand, spots, begin, step, pos, keys, cam, gl, scene, U, look: (y, p) => { yaw = y; pitch = p; }, here: () => here }; // handy in the console
